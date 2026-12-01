@@ -1,5 +1,5 @@
 /**
- * 治水雲庫 V2 — ② 工程進度管考階段判別、統計拆分與 6 欄排序模組
+ * 治水雲庫 V2 — ② 工程進度管考階段判別、管控日檢核、統計拆分與 7 欄排序模組
  * 須於 index.html 中載入於 js/progress/progress_core.js 之前
  */
 
@@ -98,6 +98,85 @@ function compareProgressDefault(a, b) {
   return bDiff !== 0 ? bDiff : compareProgressEngCode(a, b);
 }
 
+/**
+ * 取得案件發包管控日（優先讀取案件本身欄位，空白則回退查詢 v2ApprovalProgressMap）
+ */
+function getProgressControlDate(c) {
+  const direct = String(c?.["管控日"] || "").trim();
+  if (direct) return direct;
+  const uid = String(c?.case_uid || "").trim();
+  if (uid && typeof v2ApprovalProgressMap !== "undefined" && v2ApprovalProgressMap) {
+    const mapped = String(v2ApprovalProgressMap[uid]?.["管控日"] || "").trim();
+    if (mapped) return mapped;
+  }
+  return "";
+}
+
+/**
+ * 判定案件是否已逾發包管控日（僅限未發包且無實際決標日之案件）
+ */
+function isProgressControlOverdue(c, todayStr) {
+  if (deriveClientProgressStage(c) !== "未發包") return false;
+  if (String(c?.["實際決標日"] || "").trim()) return false;
+  const ctrl = getProgressControlDate(c);
+  const today = String(todayStr || "").trim()
+    || (typeof getTodayIsoDateStr === "function" ? getTodayIsoDateStr() : "");
+  return Boolean(ctrl && today && today > ctrl);
+}
+
+/**
+ * 格式化管控日儲存格 HTML（未設定顯示 -、已逾管控日以赤紅粗體顯示）
+ */
+function formatControlDateCell(c, todayStr) {
+  const ctrl = getProgressControlDate(c);
+  if (!ctrl) return `<div class="font-mono tabular-nums text-slate-400">-</div>`;
+  if (isProgressControlOverdue(c, todayStr)) {
+    return `<div class="font-mono tabular-nums text-rose-700 font-bold" title="已逾發包管控日">${escapeHtmlAttr(ctrl)}</div>`;
+  }
+  return `<div class="font-mono tabular-nums text-slate-700 font-medium">${escapeHtmlAttr(ctrl)}</div>`;
+}
+
+/** 渲染雙行期程儲存格（預定／實際，逾期預定日以赤紅粗體標示） */
+function formatDualDateCell(planDate, actDate, todayStr) {
+  const p = String(planDate || "").trim();
+  const a = String(actDate || "").trim();
+  const isOverduePlan = Boolean(p && p < todayStr && !a);
+  const pHtml = p
+    ? `<div class="font-mono tabular-nums ${isOverduePlan ? "text-rose-700 font-bold" : "text-slate-500"}">預：${escapeHtmlAttr(p)}</div>`
+    : `<div class="font-mono tabular-nums text-slate-400">預：-</div>`;
+  const aHtml = a
+    ? `<div class="font-mono tabular-nums text-slate-700 font-medium">實：${escapeHtmlAttr(a)}</div>`
+    : `<div class="font-mono tabular-nums text-slate-400">實：-</div>`;
+  return `${pHtml}${aHtml}`;
+}
+
+/** 稽催通報下拉選單展開／收合控制（點擊外部或按 Esc 自動收合） */
+function closeProgNotifyMenu() {
+  const menu = document.getElementById("progNotifyMenu");
+  const btn = document.getElementById("btnProgNotifyMenu");
+  if (menu) menu.classList.add("hidden");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+function toggleProgNotifyMenu(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById("progNotifyMenu");
+  const btn = document.getElementById("btnProgNotifyMenu");
+  if (!menu) return;
+  const willOpen = menu.classList.contains("hidden");
+  menu.classList.toggle("hidden", !willOpen);
+  if (btn) btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+}
+
+if (typeof document !== "undefined" && typeof window !== "undefined" && !window._progNotifyMenuBound) {
+  window._progNotifyMenuBound = true;
+  document.addEventListener("click", e => {
+    const wrap = document.getElementById("progNotifyDropdownWrap");
+    if (wrap && !wrap.contains(e.target)) closeProgNotifyMenu();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeProgNotifyMenu(); });
+}
+
 function compareProgressDate(valA, valB, mult) {
   if (!valA && !valB) return 0;
   if (!valA) return 1;
@@ -120,6 +199,8 @@ function sortProgressRows(rows) {
     else if (key === "eng_code") diff = compareProgressEngCode(a, b) * mult;
     else if (key === "stage") {
       diff = ((PROGRESS_STAGE_ORDER[deriveClientProgressStage(a)] || 99) - (PROGRESS_STAGE_ORDER[deriveClientProgressStage(b)] || 99)) * mult;
+    } else if (key === "control_date") {
+      diff = compareProgressDate(getProgressControlDate(a), getProgressControlDate(b), mult);
     } else if (dateFieldMap[key]) {
       const [actF, planF] = dateFieldMap[key];
       diff = compareProgressDate(String(a[actF] || a[planF] || "").trim(), String(b[actF] || b[planF] || "").trim(), mult);

@@ -7,7 +7,8 @@ let v2BranchContacts = [];
 let v2ProgressSignoffs = [];
 let v2ProgressSettings = {
   auto_enabled: "1", reminder_day: "1", deadline_day: "5", overdue_day: "6",
-  overdue_daily_repeat: "1", last_reminder_sent_date: "", last_overdue_sent_date: ""
+  overdue_daily_repeat: "1", send_hour: "9", scope_mode: "initial",
+  line_template: "", last_reminder_sent_date: "", last_overdue_sent_date: ""
 };
 
 function initV2ProgressData(json) {
@@ -80,6 +81,10 @@ function checkCasePendingIssues(c, todayStr, curMonth) {
   const issues = [];
   const stage = deriveClientProgressStage(c);
   if (stage === "已完工") return issues;
+
+  if (typeof isProgressControlOverdue === "function" && isProgressControlOverdue(c, todayStr)) {
+    issues.push("逾管控日");
+  }
 
   const pBid = String(c["預定決標日"] || "").trim();
   const aBid = String(c["實際決標日"] || "").trim();
@@ -161,6 +166,9 @@ function getFilteredProgressRows() {
 
     const issues = checkCasePendingIssues(c, todayStr, curMonth);
     if (alert === "PENDING" && issues.length === 0) return false;
+    if (alert === "OVERDUE_CONTROL" && !(typeof isProgressControlOverdue === "function" && isProgressControlOverdue(c, todayStr))) {
+      return false;
+    }
     if (alert === "NO_PLAN_DATE" && (derivedSt === "已完工"
       || (String(c["預定決標日"] || "").trim() && String(c["預定完工日"] || "").trim()))) {
       return false;
@@ -190,6 +198,7 @@ function exportProgressExcel() {
     "PCC 標案案號": c["pcc_tender_id"] || "",
     "核定經費_千元": parseFloat(c["核定經費_千元"]) || 0,
     "執行狀態": deriveClientProgressStage(c),
+    "管控日": getProgressControlDate(c),
     "預定決標日": c["預定決標日"] || "",
     "實際決標日": c["實際決標日"] || "",
     "預定開工日": c["預定開工日"] || "",
@@ -228,52 +237,79 @@ async function submitBranchMonthSignoff() {
   }
 }
 
-function copyLineProgressReminder() {
-  const curMonth = getProgressCurrentRocMonth();
-  const mParts = curMonth.split("-");
-  const monthLabel = mParts.length === 2 ? `${mParts[0]} 年 ${parseInt(mParts[1], 10)} 月` : curMonth;
-  const deadlineDay = parseInt(v2ProgressSettings.deadline_day, 10) || 5;
-  const todayStr = getTodayIsoDateStr();
-  const allEng = getAllPureEngActiveCases();
-  const signedSet = new Set(
-    (v2ProgressSignoffs || []).filter(s => String(s.roc_month).trim() === curMonth).map(s => v2NormBranch(s.branch_key))
-  );
-
-  const lines = [];
-  V2_BRANCH_KEYS.forEach(bKey => {
-    const bCases = allEng.filter(c => v2NormBranch(c["分署"]) === bKey);
-    if (!bCases.length) return;
-    const isSigned = signedSet.has(bKey);
-    const pending = bCases.filter(c => checkCasePendingIssues(c, todayStr, curMonth).length > 0).length;
-    if (!isSigned || pending > 0) {
-      lines.push(`・${v2DisplayBranch(bKey)}：${!isSigned ? "未簽認" : "已簽認"}${pending > 0 ? `（待補或未更新 ${pending} 件）` : ""}`);
-    }
-  });
-
-  const sysUrl = window.location.href.split("#")[0];
-  const msg = lines.length
-    ? `【治水雲庫 V2｜${monthLabel}工程進度管考提醒】\n請各分署於每月 ${deadlineDay} 日前完成純工程案件期程填報，並點擊「確認完成本月填報」：\n${lines.join("\n")}\n系統網址：${sysUrl}`
-    : `【治水雲庫 V2｜${monthLabel}工程進度管考通報】\n感謝各分署配合，全數分署皆已完成本月工程期程填報與簽認。`;
-
-  navigator.clipboard.writeText(msg).then(() => {
-    alert("已複製 LINE 群組催報摘要，可直接貼上群組發送。\n\n" + msg);
-  }).catch(() => {
-    prompt("請手動複製以下 LINE 催報摘要：", msg);
-  });
-}
-
 async function triggerSendProgressEmail(mode) {
   if (!isProgressHeadquartersAdmin()) return;
-  const label = mode === "overdue" ? "逾期稽催信（CC 署本部管考）" : "每月例行填報提醒信";
-  if (!confirm(`確定立即向各分署窗口寄發「${label}」？`)) return;
+  const label = mode === "overdue"
+    ? "逾期稽催信（寄送予未簽認或尚有缺漏／逾期分署並副知主管科長）"
+    : "每月例行填報提醒信";
+  if (!confirm(`確定立即寄發「${label}」？`)) return;
   try {
     const res = await fetch(GAS_API_URL, {
       method: "POST",
-      body: JSON.stringify({ action: "v2_send_progress_emails", passcode: v2AuthState.passcode, mode })
+      body: JSON.stringify({
+        action: "v2_send_progress_emails", role: v2AuthState.role,
+        passcode: v2AuthState.passcode, mode
+      })
     });
     const json = await res.json();
     alert(json.message || "發送完成");
   } catch (err) {
     alert("發送失敗：" + err.message);
+  }
+}
+
+/** 署端批次套用最新年度先期純工程案件之發包管控日 */
+async function submitBatchControlDate() {
+  if (!isProgressHeadquartersAdmin()) return;
+
+  const dateVal = String(document.getElementById("txtBatchControlDate")?.value || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+    alert("請先選擇有效的發包管控日（格式：YYYY-MM-DD）");
+    return;
+  }
+
+  const mode = document.querySelector('input[name="batchControlMode"]:checked')?.value || "blank_only";
+  const latestYr = String(getLatestApprovedYear() || "").trim();
+  if (!latestYr) {
+    alert("無法判斷最新核定年度，請重新整理資料後再試");
+    return;
+  }
+
+  const modeDesc = mode === "overwrite_all"
+    ? `覆蓋全部 ${latestYr} 年度先期純工程案件`
+    : `僅填入尚未設定管控日之 ${latestYr} 年度先期純工程案件`;
+  if (!confirm(`確定批次套用發包管控日？\n\n・目標範圍：${latestYr} 年度「先期」純工程案件\n・發包管控日：${dateVal}\n・套用模式：${modeDesc}`)) {
+    return;
+  }
+
+  const btn = document.getElementById("btnSubmitBatchControlDate");
+  const origText = btn ? btn.textContent : "執行批次套用";
+  if (btn) { btn.disabled = true; btn.textContent = "套用中..."; }
+
+  try {
+    const res = await fetch(GAS_API_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "v2_batch_set_control_date",
+        role: v2AuthState.role,
+        passcode: v2AuthState.passcode,
+        year: latestYr,
+        stage: "先期",
+        mode,
+        control_date: dateVal
+      })
+    });
+    const json = await res.json();
+    if (json.status === "success") {
+      document.getElementById("modalBatchControlDate")?.classList.add("hidden");
+      alert(json.message || "批次套用管控日完成");
+      await loadV2LifecycleData(false);
+    } else {
+      alert(json.message || "批次套用管控日失敗");
+    }
+  } catch (err) {
+    alert("批次套用管控日失敗：" + err.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = origText; }
   }
 }

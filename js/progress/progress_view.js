@@ -1,9 +1,9 @@
 /**
  * 治水雲庫 V2 — ② 工程進度管考視圖渲染模組
- * 負責主次先期／增辦戰情橫幅、階段與多維篩選列、6 欄排序表頭與 11 欄管考列表
+ * 負責主次先期／增辦戰情橫幅、階段與多維篩選列、7 欄排序表頭與 12 欄管考列表
  */
 
-const PROG_SORT_KEYS = ["branch", "eng_code", "stage", "bid_date", "start_date", "end_date"];
+const PROG_SORT_KEYS = ["branch", "eng_code", "stage", "control_date", "bid_date", "start_date", "end_date"];
 
 function buildProgressWarBannerHtml(ctx) {
   const {
@@ -38,6 +38,7 @@ function buildProgressWarBannerHtml(ctx) {
           <span class="px-1.5 py-0.5 rounded bg-[#005F99] text-white text-[11px] font-bold">${v2DisplayBranch(myBranchKey)}</span>
           <span class="text-[11px] text-slate-600 whitespace-nowrap">${monthLabel}期限 ${deadlineDay} 日</span>
           <button type="button" onclick="quickFilterProgressAlert('PENDING')" class="px-2 py-0.5 rounded bg-white/80 hover:bg-[#005F99] text-[#005F99] hover:text-white border border-[#005F99]/35 text-[11px] font-bold transition whitespace-nowrap">待處理 <span class="tabular-nums">${pendingCnt}</span> 件</button>
+          <button type="button" onclick="openLineReminderModal()" class="px-2 py-0.5 rounded bg-white/80 hover:bg-[#005F99] text-[#1D3557] hover:text-white border border-[#005F99]/30 text-[11px] font-bold transition whitespace-nowrap">LINE 催報</button>
           ${signTag}
           <button type="button" onclick="submitBranchMonthSignoff()" class="tab-primary-btn px-2.5 py-0.5 rounded text-[11px] font-bold whitespace-nowrap">確認完成本月填報</button>
         </div>
@@ -49,26 +50,32 @@ function buildProgressWarBannerHtml(ctx) {
   const unsignedTitle = unsignedNames.length
     ? `未簽認分署：${unsignedNames.join("、")}`
     : "全數分署皆已完成本月簽認";
-  const schedCls = isAutoEnabled
-    ? "bg-[#EDF5F0] text-[#2F644C] border-[#2F644C]/25"
-    : "bg-slate-200 text-slate-600 border-slate-300";
-  const schedText = isAutoEnabled ? `排程 ${reminderDay}/${deadlineDay}/${overdueDay} 日` : "排程暫停";
-  const schedTitle = isAutoEnabled
-    ? `每月 ${reminderDay} 日提醒 / ${deadlineDay} 日截止 / ${overdueDay} 日稽催`
-    : "自動排程已暫停";
+  const schedSummary = typeof formatProgressScheduleSummary === "function"
+    ? formatProgressScheduleSummary()
+    : (isAutoEnabled ? `${reminderDay}/${deadlineDay}/${overdueDay} 日 09:00` : "已停用");
+  const schedBadgeCls = isAutoEnabled ? "prog-sched-badge" : "prog-sched-badge is-disabled";
 
   return `
     <div class="prog-war-banner">
       ${leftHtml}
       <div class="prog-war-right">
         <span class="text-[11px] font-bold text-[#1D3557] whitespace-nowrap" title="${escapeHtmlAttr(unsignedTitle)}">${monthLabel}簽認 <strong class="text-[#005F99] tabular-nums">${signedCount} / ${activeBranches.length}</strong> 分署</span>
-        <span class="px-1.5 py-0.5 rounded ${schedCls} border text-[11px] whitespace-nowrap" title="${escapeHtmlAttr(schedTitle)}">${schedText}</span>
-        <button type="button" onclick="copyLineProgressReminder()" class="px-2 py-0.5 rounded bg-white/80 hover:bg-[#005F99] text-[#1D3557] hover:text-white border border-[#005F99]/30 text-[11px] font-bold transition whitespace-nowrap">LINE 催報</button>
         ${isHq ? `
-          <button type="button" onclick="triggerSendProgressEmail('reminder')" class="px-2 py-0.5 rounded bg-[#005F99] hover:bg-[#004A78] text-white text-[11px] font-bold transition whitespace-nowrap">提醒信</button>
-          <button type="button" onclick="triggerSendProgressEmail('overdue')" class="px-2 py-0.5 rounded bg-[#C84B1C] hover:bg-[#A63A12] text-white text-[11px] font-bold transition whitespace-nowrap">逾期稽催</button>
-          <button type="button" onclick="openBranchContactsModal()" class="px-2 py-0.5 rounded bg-white/80 hover:bg-slate-100 text-[#1D3557] border border-[#1D3557]/25 text-[11px] font-bold transition whitespace-nowrap">窗口設定</button>
-        ` : ""}
+          <button type="button" id="btnProgControlDateModal" onclick="openBatchControlDateModal()" class="px-2 py-0.5 rounded bg-white hover:bg-[#005F99] text-[#005F99] hover:text-white border border-[#005F99] text-[11px] font-bold transition whitespace-nowrap">管控日設定</button>
+          <div id="progNotifyDropdownWrap" class="prog-notify-wrap">
+            <button type="button" id="btnProgNotifyMenu" onclick="toggleProgNotifyMenu(event)" aria-haspopup="true" aria-expanded="false" class="px-2 py-0.5 rounded bg-[#005F99] hover:bg-[#004A78] text-white text-[11px] font-bold transition whitespace-nowrap">稽催通報 ▾</button>
+            <div id="progNotifyMenu" class="prog-notify-menu hidden" role="menu">
+              <button type="button" role="menuitem" onclick="closeProgNotifyMenu(); openBranchContactsModal();" class="prog-notify-item"><span>分署窗口設定</span></button>
+              <button type="button" role="menuitem" onclick="closeProgNotifyMenu(); openLineReminderModal();" class="prog-notify-item"><span>LINE 催報</span></button>
+              <button type="button" role="menuitem" onclick="closeProgNotifyMenu(); triggerSendProgressEmail('reminder');" class="prog-notify-item"><span>發送提醒信</span></button>
+              <button type="button" role="menuitem" onclick="closeProgNotifyMenu(); triggerSendProgressEmail('overdue');" class="prog-notify-item is-overdue"><span>發送逾期稽催</span></button>
+              <div class="prog-notify-divider" role="separator"></div>
+              <button type="button" role="menuitem" onclick="closeProgNotifyMenu(); openProgressScheduleModal();" class="prog-notify-item"><span>自動排程設定</span><span id="lblMenuSchedSummary" class="${schedBadgeCls}">${escapeHtmlAttr(schedSummary)}</span></button>
+            </div>
+          </div>
+        ` : `
+          <button type="button" onclick="openLineReminderModal()" class="px-2 py-0.5 rounded bg-white/80 hover:bg-[#005F99] text-[#1D3557] hover:text-white border border-[#005F99]/30 text-[11px] font-bold transition whitespace-nowrap">LINE 催報</button>
+        `}
       </div>
     </div>`;
 }
@@ -78,6 +85,7 @@ function renderProgressView() {
   if (!container) return;
 
   ensureV2ProgressModals();
+  if (typeof ensureV2NotifyModals === "function") ensureV2NotifyModals();
   if (typeof syncProgressNavBadge === "function") syncProgressNavBadge();
 
   const prev = getProgressFilters();
@@ -110,7 +118,8 @@ function renderProgressView() {
   const signedBranchSet = new Set(
     (v2ProgressSignoffs || []).filter(s => String(s.roc_month).trim() === curMonth).map(s => v2NormBranch(s.branch_key))
   );
-  const activeBranches = V2_BRANCH_KEYS.filter(b => allEng.some(c => v2NormBranch(c["分署"]) === b));
+  const notifyScopedEng = typeof getProgressNotifyScopedCases === "function" ? getProgressNotifyScopedCases() : allEng;
+  const activeBranches = V2_BRANCH_KEYS.filter(b => notifyScopedEng.some(c => v2NormBranch(c["分署"]) === b));
 
   const bannerHtml = buildProgressWarBannerHtml({
     latestYr, xianqiCounts, zengbanCount, isBranchUser, isHq, myBranchKey, monthLabel, curMonth,
@@ -125,7 +134,7 @@ function renderProgressView() {
   const effectiveBranchVal = isBranchUser ? myBranchKey : prev.branch;
   const validPhases = ["先期", "增辦", "ALL"];
   const validStages = ["ALL", "未發包", "已決標待開工", "施工中", "已完工"];
-  const validAlerts = ["ALL", "PENDING", "NO_PLAN_DATE"];
+  const validAlerts = ["ALL", "OVERDUE_CONTROL", "PENDING", "NO_PLAN_DATE"];
 
   container.innerHTML = `
     ${bannerHtml}
@@ -149,6 +158,7 @@ function renderProgressView() {
         </select>
         <select id="selProgAlert" onchange="renderProgressTableBody()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557]">
           <option value="ALL">全部預警篩選</option>
+          <option value="OVERDUE_CONTROL">逾管控日</option>
           <option value="PENDING">待補期程或本月未更新</option>
           <option value="NO_PLAN_DATE">尚未填預定決標或完工日</option>
         </select>
@@ -163,17 +173,18 @@ function renderProgressView() {
     <div class="prog-table-wrap">
       <table class="prog-table" style="min-width:1180px;">
         <colgroup>
+          <col style="width:58px;" />
+          <col style="width:76px;" />
           <col style="width:62px;" />
-          <col style="width:82px;" />
-          <col style="width:66px;" />
           <col />
-          <col style="width:166px;" />
-          <col style="width:96px;" />
-          <col style="width:108px;" />
-          <col style="width:108px;" />
-          <col style="width:108px;" />
-          <col style="width:96px;" />
-          <col style="width:56px;" />
+          <col style="width:162px;" />
+          <col style="width:92px;" />
+          <col style="width:84px;" />
+          <col style="width:104px;" />
+          <col style="width:104px;" />
+          <col style="width:104px;" />
+          <col style="width:88px;" />
+          <col style="width:52px;" />
         </colgroup>
         <thead class="sticky top-0 z-10">
           <tr>
@@ -183,9 +194,10 @@ function renderProgressView() {
             <th class="text-left">案件名稱</th>
             <th class="prog-th-sort" onclick="toggleProgressSort('eng_code')">工程編號<span id="progSortArrow_eng_code" class="prog-sort-arrow">⇅</span></th>
             <th class="prog-th-sort" onclick="toggleProgressSort('stage')">執行狀態<span id="progSortArrow_stage" class="prog-sort-arrow">⇅</span></th>
-            <th class="prog-th-sort" onclick="toggleProgressSort('bid_date')">決標日<span id="progSortArrow_bid_date" class="prog-sort-arrow">⇅</span><br><span class="text-[10px] font-normal opacity-75">預定／實際</span></th>
-            <th class="prog-th-sort" onclick="toggleProgressSort('start_date')">開工日<span id="progSortArrow_start_date" class="prog-sort-arrow">⇅</span><br><span class="text-[10px] font-normal opacity-75">預定／實際</span></th>
-            <th class="prog-th-sort" onclick="toggleProgressSort('end_date')">完工日<span id="progSortArrow_end_date" class="prog-sort-arrow">⇅</span><br><span class="text-[10px] font-normal opacity-75">預定／實際</span></th>
+            <th class="prog-th-sort" onclick="toggleProgressSort('control_date')">管控日<span id="progSortArrow_control_date" class="prog-sort-arrow">⇅</span></th>
+            <th class="prog-th-sort" onclick="toggleProgressSort('bid_date')">決標日<span id="progSortArrow_bid_date" class="prog-sort-arrow">⇅</span></th>
+            <th class="prog-th-sort" onclick="toggleProgressSort('start_date')">開工日<span id="progSortArrow_start_date" class="prog-sort-arrow">⇅</span></th>
+            <th class="prog-th-sort" onclick="toggleProgressSort('end_date')">完工日<span id="progSortArrow_end_date" class="prog-sort-arrow">⇅</span></th>
             <th>更新狀態</th>
             <th>操作</th>
           </tr>
@@ -238,19 +250,6 @@ function syncProgressSortArrows() {
   });
 }
 
-function formatDualDateCell(planDate, actDate, todayStr) {
-  const p = String(planDate || "").trim();
-  const a = String(actDate || "").trim();
-  const isOverduePlan = Boolean(p && p < todayStr && !a);
-  const pHtml = p
-    ? `<div class="font-mono tabular-nums ${isOverduePlan ? "text-rose-700 font-bold" : "text-slate-500"}">預：${escapeHtmlAttr(p)}</div>`
-    : `<div class="font-mono tabular-nums text-slate-400">預：-</div>`;
-  const aHtml = a
-    ? `<div class="font-mono tabular-nums text-slate-700 font-medium">實：${escapeHtmlAttr(a)}</div>`
-    : `<div class="font-mono tabular-nums text-slate-400">實：-</div>`;
-  return `${pHtml}${aHtml}`;
-}
-
 function renderProgressTableBody() {
   const tbody = document.getElementById("tbodyProgress");
   if (!tbody) return;
@@ -264,7 +263,7 @@ function renderProgressTableBody() {
   if (countEl) countEl.textContent = `共 ${rows.length.toLocaleString()} 件`;
 
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">無符合條件的工程管考案件</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-400">無符合條件的工程管考案件</td></tr>`;
     return;
   }
 
@@ -327,6 +326,7 @@ function renderProgressTableBody() {
           ${pccId ? `<div class="text-[10px] text-slate-500 truncate" title="PCC：${escapeHtmlAttr(pccId)}">PCC:${escapeHtmlAttr(pccId)}</div>` : ""}
         </td>
         <td class="text-center whitespace-nowrap">${getProgressStageBadgeHtml(derivedSt)}</td>
+        <td class="prog-control-cell">${formatControlDateCell(c, todayStr)}</td>
         <td class="prog-date-cell">${formatDualDateCell(c["預定決標日"], c["實際決標日"], todayStr)}</td>
         <td class="prog-date-cell">${formatDualDateCell(c["預定開工日"], c["實際開工日"], todayStr)}</td>
         <td class="prog-date-cell">${formatDualDateCell(c["預定完工日"], c["實際完工日"], todayStr)}</td>

@@ -4,27 +4,49 @@ let chartBranch = null;
 let selectedBranchForChart = "【全部分署】";
 let trendChartMode = "total"; // "total" | "category" | "nature"
 
-// 組合 4B 協調色盤（普魯士藍、群青藍、日系柿子橘與低飽和大地輔色）
+// 組合 4B 協調色盤（普魯士藍、群青藍、海洋青藍、日系柿子橘與低飽和大地輔色）
 const NATURE_SERIES_CONFIG = [
   { key: "河川", color: "#1D3557" },
   { key: "區排", color: "#004E89" },
-  { key: "土地調適", color: "#ED6D35" },
-  { key: "環境營造", color: "#3D7A6E" },
+  { key: "海岸", color: "#2A9D8F" },
+  { key: "調適", color: "#ED6D35" },
+  { key: "環境", color: "#4F8A6B" },
   { key: "整建", color: "#6C7A9C" },
-  { key: "維修改善", color: "#B85A3A" },
+  { key: "維修", color: "#B85A3A" },
   { key: "其他", color: "#64748b" }
 ];
 
-function initCharts() {
-  chartCountyTrend = echarts.init(document.getElementById("chartCountyTrend"));
-  chartTrend = echarts.init(document.getElementById("chartTrend"));
-  chartBranch = echarts.init(document.getElementById("chartBranch"));
+let chartsResizeBound = false;
 
-  window.addEventListener("resize", () => {
-    chartCountyTrend && chartCountyTrend.resize();
-    chartTrend && chartTrend.resize();
-    chartBranch && chartBranch.resize();
-  });
+function ensureChartInstance(currentInstance, domId) {
+  const dom = document.getElementById(domId);
+  if (!dom || dom.offsetWidth === 0) return null;
+  if (currentInstance && !currentInstance.isDisposed()) {
+    return currentInstance;
+  }
+  return echarts.init(dom);
+}
+
+function safeResizeChart(chartInstance, domId) {
+  if (!chartInstance || chartInstance.isDisposed()) return;
+  const dom = document.getElementById(domId);
+  if (!dom || dom.offsetWidth === 0) return;
+  chartInstance.resize();
+}
+
+function initCharts() {
+  chartCountyTrend = ensureChartInstance(chartCountyTrend, "chartCountyTrend");
+  chartTrend = ensureChartInstance(chartTrend, "chartTrend");
+  chartBranch = ensureChartInstance(chartBranch, "chartBranch");
+
+  if (!chartsResizeBound) {
+    chartsResizeBound = true;
+    window.addEventListener("resize", () => {
+      safeResizeChart(chartCountyTrend, "chartCountyTrend");
+      safeResizeChart(chartTrend, "chartTrend");
+      safeResizeChart(chartBranch, "chartBranch");
+    });
+  }
 }
 
 function getTrendChartTitle() {
@@ -206,8 +228,9 @@ function toggleCountyTablePanel() {
     if (lbl) lbl.textContent = "收合左側表";
   }
   setTimeout(() => {
+    chartCountyTrend = ensureChartInstance(chartCountyTrend, "chartCountyTrend");
     if (chartCountyTrend) {
-      chartCountyTrend.resize();
+      safeResizeChart(chartCountyTrend, "chartCountyTrend");
       renderCountyTrendChart();
     }
   }, 30);
@@ -230,8 +253,9 @@ function toggleBranchTablePanel() {
     if (lbl) lbl.textContent = "收合左側表";
   }
   setTimeout(() => {
+    chartBranch = ensureChartInstance(chartBranch, "chartBranch");
     if (chartBranch) {
-      chartBranch.resize();
+      safeResizeChart(chartBranch, "chartBranch");
       renderBranchComparisonChart();
     }
   }, 30);
@@ -262,6 +286,9 @@ function resetBranchChartToTotal() {
 }
 
 function renderCountyTrendChart() {
+  chartCountyTrend = ensureChartInstance(chartCountyTrend, "chartCountyTrend");
+  if (!chartCountyTrend) return;
+
   if (selectedCountyForChart === "【全臺合計】") {
     const orderedKeys = getCountyTableAxisList();
     const amtMap = {}, cntMap = {};
@@ -293,7 +320,7 @@ function renderCountyTrendChart() {
     return;
   }
 
-  const years = getAllYearsInRange();
+  const years = sortYearsAscending(getAllYearsInRange());
   const targetData = selectedCountyForChart === "全國性或未分配"
     ? deduplicatedRecords.filter(r => !STD_22_COUNTIES.includes(extractPrimaryCounty(r["縣市"])))
     : deduplicatedRecords.filter(r => extractPrimaryCounty(r["縣市"]) === selectedCountyForChart);
@@ -316,8 +343,15 @@ function renderCountyTrendChart() {
 }
 
 function renderNatureStructureChart(years, targetLbl) {
-  const xLabels = years.map(y => `${y}年`);
-  const knownKeys = ["河川", "區排", "土地調適", "環境營造", "整建", "維修改善"];
+  chartTrend = ensureChartInstance(chartTrend, "chartTrend");
+  if (!chartTrend) return;
+
+  const sortedYears = sortYearsAscending(years);
+  const xLabels = sortedYears.map(y => `${y}年`);
+  const enableZoom = xLabels.length > 10;
+  const knownKeys = typeof V2_NATURE_LIST_ALL !== "undefined"
+    ? V2_NATURE_LIST_ALL
+    : ["河川", "區排", "海岸", "調適", "環境", "整建", "維修"];
   const amtSeriesMap = {};
   const cntSeriesMap = {};
 
@@ -326,7 +360,7 @@ function renderNatureStructureChart(years, targetLbl) {
     cntSeriesMap[cfg.key] = [];
   });
 
-  years.forEach(y => {
+  sortedYears.forEach(y => {
     const yRows = deduplicatedRecords.filter(r => String(r["年度"]) === y);
     const yrAmt = {};
     const yrCnt = {};
@@ -372,7 +406,7 @@ function renderNatureStructureChart(years, targetLbl) {
   const subtextLine1 = `查詢範圍：${targetLbl}   ｜   區間總核定：${grandTotal.toFixed(2)} 億元   ｜   總案件數：${grandCnt.toLocaleString()} 筆`;
   const subtextLine2 = breakdownParts.length ? breakdownParts.join("  ｜  ") : "目前篩選範圍無資料";
 
-  const topSeriesKeyPerYear = years.map((_, yIdx) => {
+  const topSeriesKeyPerYear = sortedYears.map((_, yIdx) => {
     for (let i = activeConfigs.length - 1; i >= 0; i--) {
       const k = activeConfigs[i].key;
       if (amtSeriesMap[k][yIdx] > 0) return k;
@@ -442,13 +476,19 @@ function renderNatureStructureChart(years, targetLbl) {
       itemHeight: 10,
       textStyle: { fontSize: 12, fontWeight: "600", color: "#1D3557" }
     },
-    grid: { left: 74, right: 28, top: 114, bottom: 42 },
+    grid: { left: 74, right: 28, top: 114, bottom: enableZoom ? 76 : 42 },
     xAxis: {
       type: "category",
       data: xLabels,
       axisTick: { show: false },
       axisLine: { lineStyle: { color: "#94a3b8" } },
-      axisLabel: { fontWeight: "600", fontSize: 12, color: "#1D3557" }
+      axisLabel: {
+        interval: enableZoom ? "auto" : 0,
+        hideOverlap: enableZoom,
+        fontWeight: "600",
+        fontSize: xLabels.length > 14 ? 11 : 12,
+        color: "#1D3557"
+      }
     },
     yAxis: {
       type: "value",
@@ -460,12 +500,16 @@ function renderNatureStructureChart(years, targetLbl) {
       axisLabel: { color: "#64748b", fontSize: 11 },
       splitLine: { lineStyle: { type: "dashed", color: "#e2e8f0" } }
     },
+    dataZoom: enableZoom ? buildChartDataZoom(0) : [],
     series
   }, true);
 }
 
 function renderTrendChart() {
-  const years = getAllYearsInRange();
+  chartTrend = ensureChartInstance(chartTrend, "chartTrend");
+  if (!chartTrend) return;
+
+  const years = sortYearsAscending(getAllYearsInRange());
   const targetLbl = document.getElementById("selTarget").value;
 
   if (trendChartMode === "nature") {
@@ -475,6 +519,7 @@ function renderTrendChart() {
 
   if (trendChartMode === "category") {
     const xLabels = years.map(y => `${y}年`);
+    const enableZoom = xLabels.length > 10;
     const engData = [];
     const landData = [];
     const subData = [];
@@ -540,13 +585,19 @@ function renderTrendChart() {
         itemHeight: 10,
         textStyle: { fontSize: 12, fontWeight: "600", color: "#1D3557" }
       },
-      grid: { left: 74, right: 28, top: 102, bottom: 44 },
+      grid: { left: 74, right: 28, top: 102, bottom: enableZoom ? 78 : 44 },
       xAxis: {
         type: "category",
         data: xLabels,
         axisTick: { show: false },
         axisLine: { lineStyle: { color: "#94a3b8" } },
-        axisLabel: { fontWeight: "600", fontSize: 12, color: "#1D3557" }
+        axisLabel: {
+          interval: enableZoom ? "auto" : 0,
+          hideOverlap: enableZoom,
+          fontWeight: "600",
+          fontSize: xLabels.length > 14 ? 11 : 12,
+          color: "#1D3557"
+        }
       },
       yAxis: {
         type: "value",
@@ -558,6 +609,7 @@ function renderTrendChart() {
         axisLabel: { color: "#64748b", fontSize: 11 },
         splitLine: { lineStyle: { type: "dashed", color: "#e2e8f0" } }
       },
+      dataZoom: enableZoom ? buildChartDataZoom(0) : [],
       series: [
         {
           name: "工程類",
@@ -629,8 +681,11 @@ function renderTrendChart() {
 }
 
 function renderBranchComparisonChart() {
+  chartBranch = ensureChartInstance(chartBranch, "chartBranch");
+  if (!chartBranch) return;
+
   if (selectedBranchForChart && selectedBranchForChart !== "【全部分署】") {
-    const years = getAllYearsInRange();
+    const years = sortYearsAscending(getAllYearsInRange());
     const targetData = deduplicatedRecords.filter(r => formatBranchDisplayName(r["分署"]) === selectedBranchForChart);
     const budgets = years.map(y => Number((targetData.filter(r => String(r["年度"]) === y).reduce((a, b) => a + b["核定經費_千元"], 0) / 100000).toFixed(2)));
     const counts = years.map(y => targetData.filter(r => String(r["年度"]) === y).length);
@@ -667,6 +722,67 @@ function renderBranchComparisonChart() {
   ), true);
 }
 
+function sortYearsAscending(yearList) {
+  return [...(yearList || [])].sort((a, b) => {
+    const na = Number(a);
+    const nb = Number(b);
+    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+    return String(a).localeCompare(String(b));
+  });
+}
+
+function buildChartDataZoom(xAxisIndex) {
+  return [
+    {
+      type: "inside",
+      xAxisIndex,
+      start: 0,
+      end: 100,
+      zoomOnMouseWheel: true,
+      moveOnMouseMove: true,
+      moveOnMouseWheel: false
+    },
+    {
+      type: "slider",
+      xAxisIndex,
+      start: 0,
+      end: 100,
+      height: 22,
+      bottom: 10,
+      borderColor: "#cbd5e1",
+      backgroundColor: "#FAF3E0",
+      fillerColor: "rgba(29, 53, 87, 0.16)",
+      handleStyle: {
+        color: "#ED6D35",
+        borderColor: "#1D3557",
+        borderWidth: 1
+      },
+      moveHandleStyle: {
+        color: "#1D3557"
+      },
+      emphasis: {
+        handleStyle: {
+          color: "#ED6D35",
+          borderColor: "#1D3557"
+        }
+      },
+      dataBackground: {
+        lineStyle: { color: "#004E89", opacity: 0.45 },
+        areaStyle: { color: "#1D3557", opacity: 0.1 }
+      },
+      selectedDataBackground: {
+        lineStyle: { color: "#ED6D35" },
+        areaStyle: { color: "#ED6D35", opacity: 0.18 }
+      },
+      textStyle: {
+        color: "#1D3557",
+        fontSize: 11,
+        fontWeight: "600"
+      }
+    }
+  ];
+}
+
 function toVerticalChineseLabel(text) {
   const clean = text === "全國性或未分配" ? "未分配" : String(text || "");
   return clean.split("").join("\n");
@@ -678,6 +794,7 @@ function buildDualLayerOption(mainTitle, subTitle, xLabels, budgets, counts, lin
   const avgB = nonZeroBudgets.length ? totalB / nonZeroBudgets.length : 0;
   const maxB = Math.max(...budgets, 0);
   const isDense = xLabels.length > 14;
+  const enableZoom = !verticalX && xLabels.length > 10;
 
   const barBlueGrad = new echarts.graphic.LinearGradient(0, 0, 0, 1, [
     { offset: 0, color: "#004E89" },
@@ -707,10 +824,15 @@ function buildDualLayerOption(mainTitle, subTitle, xLabels, budgets, counts, lin
       textStyle: { color: "#f8fafc", fontSize: 12 }
     },
     axisPointer: { link: [{ xAxisIndex: "all" }] },
-    grid: [
-      { left: 74, right: 24, top: 84, height: "41%" },
-      { left: 74, right: 24, top: "61%", height: "20%" }
-    ],
+    grid: enableZoom
+      ? [
+          { left: 74, right: 24, top: 84, height: "38%" },
+          { left: 74, right: 24, top: "59%", height: "19%" }
+        ]
+      : [
+          { left: 74, right: 24, top: 84, height: "41%" },
+          { left: 74, right: 24, top: "61%", height: "20%" }
+        ],
     xAxis: [
       { type: "category", data: xLabels, gridIndex: 0, axisTick: { show: false }, axisLine: { lineStyle: { color: "#cbd5e1" } }, axisLabel: { show: false } },
       {
@@ -720,7 +842,8 @@ function buildDualLayerOption(mainTitle, subTitle, xLabels, budgets, counts, lin
         axisTick: { show: false },
         axisLine: { lineStyle: { color: "#94a3b8" } },
         axisLabel: {
-          interval: 0,
+          interval: enableZoom ? "auto" : 0,
+          hideOverlap: enableZoom,
           rotate: 0,
           margin: 8,
           lineHeight: 13,
@@ -756,6 +879,7 @@ function buildDualLayerOption(mainTitle, subTitle, xLabels, budgets, counts, lin
         splitLine: { lineStyle: { type: "dashed", color: "#f1f5f9" } }
       }
     ],
+    dataZoom: enableZoom ? buildChartDataZoom([0, 1]) : [],
     series: [
       {
         name: "核定經費 (億元)",
@@ -814,22 +938,32 @@ function buildDualLayerOption(mainTitle, subTitle, xLabels, budgets, counts, lin
 }
 
 function renderActiveCharts() {
-  if (!document.getElementById("viewCounty").classList.contains("hidden")) {
-    chartCountyTrend.resize();
+  const viewHistory = document.getElementById("viewHistory");
+  if (viewHistory && viewHistory.classList.contains("hidden")) return;
+
+  const viewCounty = document.getElementById("viewCounty");
+  if (viewCounty && !viewCounty.classList.contains("hidden")) {
+    chartCountyTrend = ensureChartInstance(chartCountyTrend, "chartCountyTrend");
+    safeResizeChart(chartCountyTrend, "chartCountyTrend");
     renderCountyTrendChart();
   }
-  if (!document.getElementById("viewTrend").classList.contains("hidden")) {
-    chartTrend.resize();
+  const viewTrend = document.getElementById("viewTrend");
+  if (viewTrend && !viewTrend.classList.contains("hidden")) {
+    chartTrend = ensureChartInstance(chartTrend, "chartTrend");
+    safeResizeChart(chartTrend, "chartTrend");
     renderTrendChart();
   }
-  if (!document.getElementById("viewBranch").classList.contains("hidden")) {
+  const viewBranch = document.getElementById("viewBranch");
+  if (viewBranch && !viewBranch.classList.contains("hidden")) {
     renderBranchTable();
-    chartBranch.resize();
+    chartBranch = ensureChartInstance(chartBranch, "chartBranch");
+    safeResizeChart(chartBranch, "chartBranch");
     renderBranchComparisonChart();
   }
 }
 
 async function copyChartToClipboard(chartInstance, chartTitle) {
+  if (!chartInstance || chartInstance.isDisposed()) return;
   try {
     const dataUrl = chartInstance.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#ffffff" });
     const blob = await (await fetch(dataUrl)).blob();
@@ -841,6 +975,7 @@ async function copyChartToClipboard(chartInstance, chartTitle) {
 }
 
 function downloadChartPng(chartInstance, filename) {
+  if (!chartInstance || chartInstance.isDisposed()) return;
   const dataUrl = chartInstance.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#ffffff" });
   const a = document.createElement("a");
   a.href = dataUrl;

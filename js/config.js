@@ -24,6 +24,9 @@ const CATEGORIES_LIST = [
   "工程", "委託設計/監造", "用地先期作業", "用地取得", "橋梁改建/補助", "逕流分擔/補助", "維修改善工程", "補助案件"
 ];
 
+const V2_NATURE_LIST_ALL = ["河川", "區排", "海岸", "調適", "環境", "整建", "維修"];
+const V2_NATURE_LIST_CURRENT = ["河川", "區排", "調適", "環境", "整建", "維修"];
+
 function normalizeText(val) {
   return String(val || "").normalize("NFKC").trim();
 }
@@ -61,24 +64,25 @@ function getCoreProjectName(rawName) {
 }
 
 /**
- * 將原始附表名稱轉換為對應的「性質」名稱
- * 優先比對關鍵字（相容 116 年起「附表5-構造物維修」），再比對附表編號（相容 110-115 年舊命名）
+ * 將原始附表名稱轉換為對應的 7 軌標準化「性質」名稱
+ * 優先比對關鍵字（確保「海岸」獨立且相容 116 年起「附表5-構造物維修」），再比對附表編號（相容 110-115 年舊命名）
  */
 function formatAppendixToNature(rawAppendix) {
   const s = normalizeText(rawAppendix);
   if (!s || s === "-") return "-";
-  if (s.includes("構造物維修") || s.includes("維修改善") || s.includes("維修")) return "維修改善";
-  if (s.includes("整體環境") || s.includes("環境營造")) return "環境營造";
-  if (s.includes("土地") || s.includes("海岸")) return "土地調適";
+  if (s.includes("構造物維修") || s.includes("維修改善") || s.includes("維修")) return "維修";
+  if (s.includes("整體環境") || s.includes("環境營造") || s.includes("環境")) return "環境";
+  if (s.includes("海岸")) return "海岸";
+  if (s.includes("土地調適") || s.includes("土地") || s.includes("調適")) return "調適";
   if (s.includes("整建")) return "整建";
-  if (s.includes("區排")) return "區排";
+  if (s.includes("區域排水") || s.includes("區排")) return "區排";
   if (s.includes("河川")) return "河川";
 
   if (/附表\s*[1一]/.test(s)) return "河川";
   if (/附表\s*[2二]/.test(s)) return "區排";
-  if (/附表\s*[3三]/.test(s)) return "土地調適";
-  if (/附表\s*[4四]/.test(s)) return "環境營造";
+  if (/附表\s*[3三]/.test(s)) return "調適";
+  if (/附表\s*[4四]/.test(s)) return "環境";
   if (/附表\s*[5五]/.test(s)) return "整建";
-  if (/附表\s*[6六7七]/.test(s)) return "維修改善";
+  if (/附表\s*[6六7七]/.test(s)) return "維修";
   return s;
 }

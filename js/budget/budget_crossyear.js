@@ -2,6 +2,13 @@
  * 治水雲庫 V2 — 跨年度案件表批次維護與 Excel 匯出模組
  */
 
+function normalizeCrossYearNature(raw) {
+  const val = typeof formatAppendixToNature === "function"
+    ? formatAppendixToNature(raw)
+    : String(raw || "").trim();
+  return String(val || "").trim() || "-";
+}
+
 function updateCrossYearFilter(field, val) {
   if (field === "fromYear") {
     v2CrossYearState.fromYear = parseInt(val, 10) || (new Date().getFullYear() - 1911);
@@ -35,7 +42,8 @@ function buildCrossYearCandidateRows() {
     if (v2CrossYearState.nature === "CONTROLLED" && isNonCtrl) return;
     if (v2CrossYearState.nature === "NON_CONTROLLED" && !isNonCtrl) return;
     if (v2CrossYearState.branch !== "ALL" && v2NormBranch(c["分署"]) !== v2CrossYearState.branch) return;
-    if (v2CrossYearState.category !== "ALL" && String(c["性質"] || "-") !== v2CrossYearState.category) return;
+    const normNature = normalizeCrossYearNature(c["性質"]);
+    if (v2CrossYearState.category !== "ALL" && normNature !== v2CrossYearState.category) return;
 
     const comp = computeV2CaseLatestBudget(c);
     const isSettled = comp.isSettled && comp.settledYear && fy >= comp.settledYear;
@@ -56,7 +64,7 @@ function buildCrossYearCandidateRows() {
       case_uid: c.case_uid,
       branch: v2DisplayBranch(c["分署"]),
       branchOrder: CHINESE_NUM_ORDER[v2NormBranch(c["分署"])] || 99,
-      nature: String(c["性質"] || "-"),
+      nature: normNature,
       category: String(c["類別"] || "-"),
       name: c["案件名稱"],
       county: c["縣市"] || "",
@@ -177,7 +185,7 @@ function renderCrossYearBatchView() {
   const isAdmin = Boolean(adminPasscode);
   const unitLbl = getBudgetUnitLabel();
   const rows = buildCrossYearCandidateRows();
-  const natures = Array.from(new Set((v2ActiveCases || []).map(c => String(c["性質"] || "-")).filter(Boolean)));
+  const natures = Array.from(new Set((v2ActiveCases || []).map(c => normalizeCrossYearNature(c["性質"])).filter(Boolean)));
 
   const relistYearOptions = [];
   for (let y = v2CrossYearState.fromYear + 1; y <= v2CrossYearState.fromYear + 6; y++) {
@@ -232,7 +240,7 @@ function renderCrossYearBatchView() {
             <select onchange="updateCrossYearFilter('nature', this.value)" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white">
               <option value="CONTROLLED" ${v2CrossYearState.nature === "CONTROLLED" ? "selected" : ""}>控管案件（預設）</option>
               <option value="NON_CONTROLLED" ${v2CrossYearState.nature === "NON_CONTROLLED" ? "selected" : ""}>非控管案件</option>
-              <option value="ALL" ${v2CrossYearState.nature === "ALL" ? "selected" : ""}>全部性質</option>
+              <option value="ALL" ${v2CrossYearState.nature === "ALL" ? "selected" : ""}>全部控管別</option>
             </select>
             <select onchange="updateCrossYearFilter('branch', this.value)" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white">
               <option value="ALL" ${v2CrossYearState.branch === "ALL" ? "selected" : ""}>全部分署</option>

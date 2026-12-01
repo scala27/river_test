@@ -76,7 +76,7 @@ function renderBudgetView() {
           <select id="selBudControlNature" onchange="renderBudgetCaseSelector(); renderBudgetWorkbenchArea();" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557] font-medium">
             <option value="CONTROLLED">控管案件（預設）</option>
             <option value="NON_CONTROLLED">非控管案件</option>
-            <option value="ALL">全部性質</option>
+            <option value="ALL">全部控管別</option>
           </select>
           <select id="selBudHandlingStatus" onchange="renderBudgetCaseSelector(); renderBudgetWorkbenchArea();" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557]">
             <option value="ALL">全部辦理情形</option>
@@ -203,6 +203,7 @@ function renderBudgetWorkbenchArea() {
   const caseAudits = v2BudgetAuditLogs.filter(a => a.case_uid === caseObj.case_uid);
 
   const locText = [caseObj["縣市"], caseObj["鄉鎮"], caseObj["水系"], caseObj["溪別"]].filter(Boolean).join(" / ") || "-";
+  const normalizedNature = (typeof formatAppendixToNature === "function" ? formatAppendixToNature(caseObj["性質"]) : String(caseObj["性質"] || "").trim()) || "-";
   const completionDate = String(caseObj["實際完工日"] || "").trim();
   const prevCodesStr = String(caseObj["前次工程編號"] || "").trim();
   const reapprLogStr = String(caseObj["重新核定歷程"] || "").trim();
@@ -221,7 +222,7 @@ function renderBudgetWorkbenchArea() {
           </div>
           <div class="text-sm font-bold leading-snug">${escapeHtmlAttr(caseObj["案件名稱"])}</div>
           <div class="text-[11px] text-white/80 mt-0.5">
-            ${v2DisplayBranch(caseObj["分署"])} ｜ ${escapeHtmlAttr(caseObj["性質"] || "-")} / ${escapeHtmlAttr(caseObj["類別"] || "-")} ｜ ${escapeHtmlAttr(locText)}
+            ${v2DisplayBranch(caseObj["分署"])} ｜ ${escapeHtmlAttr(normalizedNature)} / ${escapeHtmlAttr(caseObj["類別"] || "-")} ｜ ${escapeHtmlAttr(locText)}
           </div>
           <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[#FAF3E0] font-mono mt-0.5">
             <span>主工程編號：${escapeHtmlAttr(caseObj["工程編號"] || "待補登")}</span>

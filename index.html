@@ -7,151 +7,53 @@
   <title>治水雲庫 V2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <link rel="stylesheet" href="css/style.css" />
-  <style>
-    .brand-title-dot {
-      font-family: "Zen Kaku Gothic New", sans-serif;
-      font-weight: 900;
-      font-size: 32px;
-      line-height: 1.15;
-      letter-spacing: 2px;
-      white-space: nowrap;
-      background-image: radial-gradient(#ffffff 52%, rgba(255, 255, 255, 0.15) 58%);
-      background-size: 3px 3px;
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35));
-    }
-    @media (max-width: 767px) {
-      .brand-title-dot { font-size: 24px; }
-    }
-    @media print {
-      @page {
-        size: A4 landscape;
-        margin: 6mm;
-      }
-      body * {
-        visibility: hidden !important;
-      }
-      #ledgerPrintPreviewModal,
-      #ledgerPrintPreviewModal * {
-        visibility: visible !important;
-      }
-      #ledgerPrintPreviewModal {
-        position: static !important;
-        background: #ffffff !important;
-        padding: 0 !important;
-        overflow: visible !important;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .ledger-print-page {
-        page-break-after: always;
-        break-after: page;
-      }
-      .ledger-print-page:last-child {
-        page-break-after: auto;
-        break-after: auto;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="css/theme_tabs.css" />
 </head>
-<body class="min-h-screen flex flex-col bg-[#1D3557]">
-
+<body data-active-tab="approval" class="min-h-screen flex flex-col bg-[#1D3557]">
   <!-- 頂部導覽列（普魯士藍 #1D3557） -->
   <header class="bg-[#1D3557] text-white px-4 md:px-5 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 md:gap-3">
     <div class="flex items-center gap-2.5 md:gap-3 min-w-0">
       <svg class="w-8 h-8 md:w-10 md:h-10 shrink-0 text-white" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <ellipse cx="23" cy="11" rx="18" ry="6.5"/>
-        <path d="M5 11v34c0 3.2 6.8 5.8 15.8 6.4"/>
-        <path d="M41 11v18.5"/>
-        <path d="M5 22.5c0 3.6 8.1 6.5 18 6.5s18-2.9 18-6.5"/>
-        <path d="M5 34c0 2.9 5.3 5.4 12.8 6.2"/>
-        <circle cx="10.5" cy="16.5" r="1.2" fill="currentColor" stroke="none"/>
-        <line x1="10.5" y1="20" x2="10.5" y2="23"/>
-        <line x1="30" y1="22.8" x2="35.5" y2="21.5"/>
-        <circle cx="10.5" cy="28" r="1.2" fill="currentColor" stroke="none"/>
-        <line x1="10.5" y1="31.5" x2="10.5" y2="34.5"/>
-        <circle cx="10.5" cy="39.5" r="1.2" fill="currentColor" stroke="none"/>
+        <ellipse cx="23" cy="11" rx="18" ry="6.5"/><path d="M5 11v34c0 3.2 6.8 5.8 15.8 6.4"/><path d="M41 11v18.5"/>
+        <path d="M5 22.5c0 3.6 8.1 6.5 18 6.5s18-2.9 18-6.5"/><path d="M5 34c0 2.9 5.3 5.4 12.8 6.2"/>
+        <circle cx="10.5" cy="16.5" r="1.2" fill="currentColor" stroke="none"/><line x1="10.5" y1="20" x2="10.5" y2="23"/>
+        <line x1="30" y1="22.8" x2="35.5" y2="21.5"/><circle cx="10.5" cy="28" r="1.2" fill="currentColor" stroke="none"/>
+        <line x1="10.5" y1="31.5" x2="10.5" y2="34.5"/><circle cx="10.5" cy="39.5" r="1.2" fill="currentColor" stroke="none"/>
         <line x1="10.5" y1="43" x2="10.5" y2="46"/>
         <path d="M23.5 57h25.5c5.5 0 10-4.3 10-9.6 0-4.9-3.8-9-8.7-9.5-1.3-6.2-6.8-10.9-13.5-10.9-6.6 0-12.1 4.6-13.5 10.7-5 .5-8.8 4.7-8.8 9.8 0 5.3 4.3 9.5 9 9.5z" fill="#1D3557"/>
       </svg>
       <h1 class="brand-title-dot">治水雲庫</h1>
       <span class="px-2 py-0.5 rounded bg-[#ED6D35] text-white text-[11px] font-bold tracking-wider">V2</span>
     </div>
-
     <div class="flex items-center gap-2 md:gap-3 shrink-0">
       <div id="syncStatusWrapper" class="icon-tip text-slate-200 cursor-default p-1.5">
         <svg id="iconSyncCloud" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-          <path id="iconSyncCheck" d="m9 13 2 2 4-4"/>
+          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path id="iconSyncCheck" d="m9 13 2 2 4-4"/>
         </svg>
         <span id="syncStatusTooltip" class="tip-text">連線準備中</span>
       </div>
-
       <button onclick="reloadAllV2Data(true)" class="icon-tip text-slate-200 hover:text-[#ED6D35] p-1.5 transition focus:outline-none" aria-label="重新同步">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-          <path d="M3 3v5h5"/>
-          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-          <path d="M16 16h5v5"/>
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
         </svg>
         <span class="tip-text">重新同步</span>
       </button>
-
-      <div class="relative" id="topMenuContainer">
-        <button id="btnTopMenu" onclick="toggleTopMenu(event)" class="icon-tip text-slate-200 hover:text-[#ED6D35] p-1.5 transition focus:outline-none" aria-label="功能選單">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="4" y1="6" x2="20" y2="6"/>
-            <line x1="4" y1="12" x2="20" y2="12"/>
-            <line x1="4" y1="18" x2="20" y2="18"/>
-          </svg>
-          <span id="adminIndicatorDot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-[#ED6D35]"></span>
-          <span class="tip-text">功能選單</span>
-        </button>
-
-        <div id="topMenuDropdown" class="hidden absolute right-0 mt-2 w-52 bg-[#F7F5F0] text-[#1D3557] rounded-md shadow-xl border border-[#1D3557]/15 py-1 z-50 text-xs">
-          <button onclick="closeTopMenu(); toggleKpiSection();" class="w-full text-left px-3.5 py-2 hover:bg-[#FAF3E0] flex items-center gap-2 font-medium text-[#1D3557]">
-            <svg class="w-4 h-4 text-[#004E89]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span id="menuToggleKpiLabel">顯示統計卡片</span>
-          </button>
-
-          <button id="menuAdminLogin" onclick="closeTopMenu(); openAdminModal();" class="w-full text-left px-3.5 py-2 hover:bg-[#FAF3E0] flex items-center gap-2 font-medium text-[#1D3557]">
-            <svg class="w-4 h-4 text-[#004E89]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span>身分登入</span>
-          </button>
-
-          <button id="menuRoleLogout" onclick="closeTopMenu(); logoutV2Role();" class="hidden w-full text-left px-3.5 py-2 hover:bg-[#FAF3E0] flex items-center gap-2 font-bold text-[#ED6D35]">
-            <svg class="w-4 h-4 text-[#ED6D35]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span id="lblRoleLogoutText">登出</span>
-          </button>
-
-          <div class="border-t border-[#1D3557]/10 my-1"></div>
-
-          <button id="menuImportExcel" onclick="closeTopMenu(); triggerV2ApprovalExcelInput();" class="hidden w-full text-left px-3.5 py-2 hover:bg-[#FAF3E0] flex items-center gap-2 font-medium text-[#ED6D35]">
-            <svg class="w-4 h-4 text-[#ED6D35]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span>匯入核定 Excel</span>
-          </button>
-
-          <button onclick="closeTopMenu(); exportCurrentExcel();" class="w-full text-left px-3.5 py-2 hover:bg-[#FAF3E0] flex items-center gap-2 font-medium text-[#1D3557]">
-            <svg class="w-4 h-4 text-[#004E89]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>匯出查詢明細</span>
-          </button>
-        </div>
+      <div id="v2HeaderAuthBox" class="flex items-center gap-2 pl-2 ml-0.5 border-l border-white/15">
+        <div id="v2AuthStatusBadge" class="text-[11px] font-bold text-white/80 whitespace-nowrap">檢視模式</div>
+        <button type="button" id="btnQuickLoginTrigger" onclick="openAdminModal()" class="px-2.5 py-1 rounded bg-white/10 hover:bg-[#ED6D35] text-white border border-white/25 hover:border-[#ED6D35] text-[11px] font-bold whitespace-nowrap transition">身分登入</button>
       </div>
       <input type="file" id="fileV2ApprovalExcel" accept=".xlsx,.xls,.xlsm" class="hidden" onchange="handleV2ApprovalExcelSelect(event)" />
     </div>
   </header>
 
   <main class="flex-1 max-w-[1600px] w-full mx-auto px-2.5 md:px-4 py-2.5 md:py-3 space-y-2.5 md:space-y-3">
-
     <!-- 歷年資料庫 5 張 KPI 卡片（預設隱藏） -->
     <section id="kpiSection" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
       <div class="bg-[#ED6D35] border border-[#ED6D35] text-white rounded-lg p-3 shadow-sm">
@@ -190,47 +92,37 @@
       <!-- 頂部 5 大主導覽分段頁籤列 -->
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1D3557]/15 pb-2.5 mb-3">
         <nav class="inline-flex items-center bg-[#FAF3E0] p-1 rounded-lg border border-[#1D3557]/12 overflow-x-auto max-w-full" aria-label="主功能切換">
-          <button id="mainTabApproval" onclick="switchMainTab('approval')" class="px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold bg-[#1D3557] text-white shadow-xs whitespace-nowrap transition flex items-center gap-1.5">
-            <span>年度核定案件</span>
-            <span id="navBadgeApproved" class="px-1.5 py-0.2 rounded-full text-[10px] bg-[#ED6D35] text-white font-mono">0</span>
+          <button id="mainTabApproval" data-tab-key="approval" onclick="switchMainTab('approval')" class="tab-nav-btn is-tab-active px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold bg-[#1D3557] text-white shadow-xs whitespace-nowrap transition flex items-center gap-1.5">
+            <span>年度核定</span>
+            <span id="navBadgeApproved" class="is-tab-badge-active px-1.5 py-0.2 rounded-full text-[10px] bg-[#ED6D35] text-white font-mono">0</span>
           </button>
-          <button id="mainTabProgress" onclick="switchMainTab('progress')" class="px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition flex items-center gap-1.5">
-            <span>工程進度管考</span>
+          <button id="mainTabProgress" data-tab-key="progress" onclick="switchMainTab('progress')" class="tab-nav-btn px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition flex items-center gap-1.5">
+            <span>進度管考</span>
             <span id="navBadgePureEng" class="px-1.5 py-0.2 rounded-full text-[10px] bg-[#1D3557]/12 text-[#1D3557] font-mono">0</span>
           </button>
-          <button id="mainTabBudget" onclick="switchMainTab('budget')" class="px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition flex items-center gap-1.5">
-            <span>案件經費登載</span>
+          <button id="mainTabBudget" data-tab-key="budget" onclick="switchMainTab('budget')" class="tab-nav-btn px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition flex items-center gap-1.5">
+            <span>經費登載</span>
             <span id="navBadgeBudget" class="px-1.5 py-0.2 rounded-full text-[10px] bg-[#1D3557]/12 text-[#1D3557] font-mono">0</span>
           </button>
-          <button id="mainTabEcology" onclick="switchMainTab('ecology')" class="px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition flex items-center gap-1.5">
-            <span>生態檢核案件</span>
+          <button id="mainTabEcology" data-tab-key="ecology" onclick="switchMainTab('ecology')" class="tab-nav-btn px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition flex items-center gap-1.5">
+            <span>生態檢核</span>
             <span id="navBadgeEcology" class="px-1.5 py-0.2 rounded-full text-[10px] bg-[#1D3557]/12 text-[#1D3557] font-mono">0</span>
           </button>
-          <button id="mainTabHistory" onclick="switchMainTab('history')" class="px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition">
-            歷年工程資料庫
+          <button id="mainTabHistory" data-tab-key="history" onclick="switchMainTab('history')" class="tab-nav-btn px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition">
+            歷年總庫
           </button>
         </nav>
-
-        <div class="flex items-center gap-2">
-          <div id="v2AuthStatusBadge" class="text-[11px] font-bold text-[#1D3557]/65">檢視模式</div>
-          <button type="button" id="btnQuickLoginTrigger" onclick="openAdminModal()" class="px-2.5 py-1 rounded bg-white hover:bg-[#FAF3E0] text-[#1D3557] border border-[#1D3557]/20 text-[11px] font-bold transition">身分登入</button>
-        </div>
       </div>
-
-      <!-- 主頁籤 1：年度核定案件（由 js/v2_approval.js 渲染） -->
-      <div id="viewApproval"></div>
-
-      <!-- 主頁籤 2：工程進度管考（由 js/v2_progress.js 渲染） -->
-      <div id="viewProgress" class="hidden"></div>
-
+      <!-- 主頁籤 1：年度核定案件（由 js/approval/ 模組群渲染） -->
+      <div id="viewApproval" class="tab-view-panel" data-tab-key="approval"></div>
+      <!-- 主頁籤 2：工程進度管考（由 js/progress/ 模組群渲染） -->
+      <div id="viewProgress" class="tab-view-panel hidden" data-tab-key="progress"></div>
       <!-- 主頁籤 3：案件經費登載（由 js/budget/ 模組群渲染） -->
-      <div id="viewBudget" class="hidden"></div>
-
-      <!-- 主頁籤 4：生態檢核案件（2年1期開口合約，由 js/v2_ecology.js 與 js/v2_ecology_charts.js 渲染） -->
-      <div id="viewEcology" class="hidden"></div>
-
+      <div id="viewBudget" class="tab-view-panel hidden" data-tab-key="budget"></div>
+      <!-- 主頁籤 4：生態檢核案件（由 js/v2_ecology.js 與 js/v2_ecology_charts.js 渲染） -->
+      <div id="viewEcology" class="tab-view-panel hidden" data-tab-key="ecology"></div>
       <!-- 主頁籤 5：歷年工程資料庫 -->
-      <div id="viewHistory" class="hidden">
+      <div id="viewHistory" class="tab-view-panel hidden" data-tab-key="history">
         <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#1D3557]/15 pb-2.5 mb-2.5">
           <div class="flex items-center gap-1.5 shrink-0 w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0">
             <button id="tabBtnDetail" onclick="switchHistorySubTab('detail')" class="px-3 py-1 rounded text-xs font-bold bg-[#004E89] text-white whitespace-nowrap transition">案件明細</button>
@@ -238,7 +130,6 @@
             <button id="tabBtnTrend" onclick="switchHistorySubTab('trend')" class="px-3 py-1 rounded text-xs font-bold bg-white text-[#1D3557] border border-[#1D3557]/15 hover:bg-[#FAF3E0] whitespace-nowrap transition">經費結構</button>
             <button id="tabBtnBranch" onclick="switchHistorySubTab('branch')" class="px-3 py-1 rounded text-xs font-bold bg-white text-[#1D3557] border border-[#1D3557]/15 hover:bg-[#FAF3E0] whitespace-nowrap transition">分署經費</button>
           </div>
-
           <div id="globalFilterBar" class="w-full md:w-auto grid grid-cols-1 md:grid-cols-[auto_auto_auto_auto] gap-x-3 gap-y-2 md:gap-y-1.5 items-center text-xs">
             <div class="flex items-center gap-1 order-2 md:order-1">
               <label class="font-bold text-[#1D3557] w-12 text-right shrink-0">年度：</label>
@@ -257,20 +148,20 @@
               </select>
             </div>
             <div class="mobile-adv-filter hidden md:flex items-center gap-1 order-5 md:order-3">
-              <label id="lblTarget" class="font-bold text-[#1D3557] w-12 text-right shrink-0">分署別：</label>
-              <select id="selTarget" onchange="applyFilters()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557] flex-1 md:flex-none md:w-[176px]"></select>
+              <label id="lblTarget" class="font-bold text-[#1D3557] w-12 md:w-10 text-right shrink-0">分署</label>
+              <select id="selTarget" onchange="applyFilters()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557] flex-1 md:flex-none md:w-[156px]"></select>
             </div>
             <div class="flex items-center justify-between md:justify-end gap-2 order-3 md:order-4">
               <button type="button" id="btnToggleMobileFilters" onclick="toggleMobileFilters()" class="md:hidden text-xs border border-[#1D3557]/20 bg-white text-[#1D3557] font-bold px-2.5 py-1 rounded inline-flex items-center gap-1">
                 <span id="lblToggleMobileFilters">進階篩選</span>
               </button>
-              <button onclick="applyFilters()" class="bg-[#ED6D35] hover:bg-[#D65A24] text-white font-bold px-3.5 py-1 rounded transition shrink-0">查詢</button>
+              <button onclick="applyFilters()" class="tab-primary-btn bg-[#ED6D35] hover:bg-[#D65A24] text-white font-bold px-3.5 py-1 rounded transition shrink-0">查詢</button>
             </div>
             <div class="mobile-adv-filter hidden md:flex items-center gap-1 order-6 md:order-5">
-              <label id="lblSubFilter" class="font-bold text-[#1D3557] w-12 text-right shrink-0">縣市別：</label>
+              <label id="lblSubFilter" class="font-bold text-[#1D3557] w-12 text-right shrink-0">縣市</label>
               <select id="selSubFilter" onchange="applyFilters()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557] flex-1 md:flex-none md:w-[156px]"></select>
             </div>
-            <div class="mobile-adv-filter hidden md:flex items-center gap-1 relative order-7 md:order-6" id="categoryDropdownWrapper">
+            <div class="mobile-adv-filter hidden md:flex items-center gap-1 relative order-8 md:order-6" id="categoryDropdownWrapper">
               <label class="font-bold text-[#1D3557] w-12 md:w-10 text-right shrink-0">類別：</label>
               <button type="button" onclick="toggleCategoryDropdown(event)" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white hover:bg-[#FAF3E0] flex items-center justify-between gap-1.5 flex-1 md:flex-none md:w-[132px]">
                 <span id="lblCategorySummary" class="truncate text-[#1D3557]">全部類別 (8)</span>
@@ -284,9 +175,16 @@
                 <div id="categoryCheckboxes" class="max-h-60 overflow-y-auto space-y-0.5 pt-0.5"></div>
               </div>
             </div>
-            <div class="flex items-center gap-1 order-1 md:order-7 md:col-span-2">
+            <div class="mobile-adv-filter hidden md:flex items-center gap-1 order-7 md:order-7">
+              <label for="filterNature" class="font-bold text-[#1D3557] w-12 md:w-10 text-right shrink-0">性質</label>
+              <select id="filterNature" onchange="applyFilters()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557] flex-1 md:flex-none md:w-[156px]">
+                <option value="ALL">全部性質</option><option value="河川">河川</option><option value="區排">區排</option><option value="海岸">海岸</option>
+                <option value="調適">調適</option><option value="環境">環境</option><option value="整建">整建</option><option value="維修">維修</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1 order-1 md:order-8">
               <label class="font-bold text-[#1D3557] w-12 text-right shrink-0">關鍵字：</label>
-              <input id="txtKeyword" type="text" onkeyup="if(event.key==='Enter') applyFilters()" placeholder="名稱 / 水系 / 編號 / 地方關切" class="border border-[#1D3557]/20 rounded px-2 py-1.5 md:py-1 bg-white text-[#1D3557] flex-1 min-w-[176px]" />
+              <input id="txtKeyword" type="text" onkeyup="if(event.key==='Enter') applyFilters()" placeholder="名稱 / 水系 / 編號 / 地方關切" class="border border-[#1D3557]/20 rounded px-2 py-1.5 md:py-1 bg-white text-[#1D3557] flex-1 md:w-[180px] min-w-[160px]" />
             </div>
           </div>
         </div>
@@ -303,8 +201,10 @@
                 <input type="checkbox" id="chkOnlyConcern" onchange="applyFilters()" class="rounded accent-[#ED6D35]" />
                 <span>僅顯示地方關切</span>
               </label>
+              <button type="button" id="btnHistoryToggleKpi" onclick="toggleKpiSection()" class="px-2 py-0.5 rounded bg-white hover:bg-[#FAF3E0] text-[#1D3557] border border-[#1D3557]/20 font-bold transition"><span id="menuToggleKpiLabel">顯示統計卡片</span></button>
+              <button type="button" id="btnHistoryExportExcel" onclick="exportCurrentExcel()" class="px-2 py-0.5 rounded bg-white hover:bg-[#FAF3E0] text-[#004E89] border border-[#004E89]/30 font-bold transition">匯出查詢明細</button>
               <button type="button" onclick="resetDetailColumnWidths()" class="hidden md:inline text-[#004E89] hover:text-[#ED6D35] underline underline-offset-2">重設欄寬</button>
-              <span class="text-[#1D3557]/55">單位:千元</span>
+              <span class="text-[#1D3557]/55">單位：千元</span>
             </div>
           </div>
           <div id="mobileDetailCards" class="md:hidden space-y-2.5"></div>
@@ -416,101 +316,24 @@
     </section>
   </main>
 
-  <!-- 四種身分權限登入 Modal -->
-  <div id="modalAdmin" class="hidden fixed inset-0 bg-[#1D3557]/65 flex items-center justify-center z-50 p-4">
-    <div class="bg-[#F7F5F0] rounded-lg shadow-xl border border-white/20 p-5 w-full max-w-md">
-      <div class="flex items-center justify-between border-b border-[#1D3557]/15 pb-2 mb-3">
-        <h2 class="text-sm font-bold text-[#1D3557]">身分登入與權限驗證</h2>
-        <button type="button" onclick="closeAdminModal()" class="text-xs text-[#1D3557]/60 hover:text-[#1D3557] font-bold">✕</button>
-      </div>
-
-      <!-- 4 種身分切換列 -->
-      <div class="grid grid-cols-4 gap-1 p-1 bg-[#FAF3E0] border border-[#1D3557]/15 rounded-md mb-3 text-xs font-bold">
-        <button type="button" id="btnRoleAdmin" onclick="switchLoginRole('admin')" class="py-1.5 rounded bg-[#ED6D35] text-white transition">系統管理</button>
-        <button type="button" id="btnRoleBudget" onclick="switchLoginRole('budget')" class="py-1.5 rounded text-[#1D3557] transition">經費登載</button>
-        <button type="button" id="btnRoleProgress" onclick="switchLoginRole('progress')" class="py-1.5 rounded text-[#1D3557] transition">工程管考</button>
-        <button type="button" id="btnRoleBranch" onclick="switchLoginRole('branch')" class="py-1.5 rounded text-[#1D3557] transition">河川分署</button>
-      </div>
-
-      <!-- A. 系統管理 -->
-      <div id="panelRoleAdmin" class="space-y-3">
-        <div class="text-[11px] text-[#1D3557]/75 bg-white border border-[#1D3557]/10 rounded px-2.5 py-1.5">
-          最高權限：可編輯年度核定案件、工程進度管考、案件經費登載、生態檢核案件與歷年資料庫。
-        </div>
-        <input id="inputAdminPass" type="password" onkeyup="if(event.key==='Enter') submitV2Login()" placeholder="輸入系統管理密碼" class="w-full border border-[#1D3557]/20 bg-white rounded px-3 py-1.5 text-sm" />
-      </div>
-
-      <!-- B. 經費登載 -->
-      <div id="panelRoleBudget" class="hidden space-y-3">
-        <div class="text-[11px] text-[#004E89] bg-white border border-[#004E89]/15 rounded px-2.5 py-1.5">
-          專責權限：僅可編輯「案件經費登載」功能，其餘頁面為唯讀檢視。
-        </div>
-        <input id="inputBudgetPass" type="password" onkeyup="if(event.key==='Enter') submitV2Login()" placeholder="輸入經費登載密碼" class="w-full border border-[#1D3557]/20 bg-white rounded px-3 py-1.5 text-sm" />
-      </div>
-
-      <!-- C. 工程管考 -->
-      <div id="panelRoleProgress" class="hidden space-y-3">
-        <div class="text-[11px] text-[#004E89] bg-white border border-[#004E89]/15 rounded px-2.5 py-1.5">
-          專責權限：可編輯全署「工程進度管考」與月報通報稽催設定，其餘頁面為唯讀檢視。
-        </div>
-        <input id="inputProgressPass" type="password" onkeyup="if(event.key==='Enter') submitV2Login()" placeholder="輸入工程管考密碼" class="w-full border border-[#1D3557]/20 bg-white rounded px-3 py-1.5 text-sm" />
-      </div>
-
-      <!-- D. 河川分署 -->
-      <div id="panelRoleBranch" class="hidden space-y-2.5">
-        <div class="text-[11px] text-[#004E89] bg-white border border-[#004E89]/15 rounded px-2.5 py-1.5">
-          分署專責權限：可填報該分署所屬工程期程與進度並簽認，亦可維護生態檢核執行廠商與經費。
-        </div>
-        <select id="selLoginBranch" class="w-full border border-[#1D3557]/20 rounded px-3 py-1.5 text-sm bg-white text-[#1D3557]">
-          <option value="一">第一河川分署</option><option value="二">第二河川分署</option><option value="三">第三河川分署</option>
-          <option value="四">第四河川分署</option><option value="五">第五河川分署</option><option value="六">第六河川分署</option>
-          <option value="七">第七河川分署</option><option value="八">第八河川分署</option><option value="九">第九河川分署</option>
-          <option value="十">第十河川分署</option><option value="水規分署">水利規劃分署</option>
-        </select>
-        <input id="inputBranchPass" type="password" onkeyup="if(event.key==='Enter') submitV2Login()" placeholder="輸入分署通行碼" class="w-full border border-[#1D3557]/20 bg-white rounded px-3 py-1.5 text-sm" />
-      </div>
-
-      <div class="flex justify-end gap-2 mt-4">
-        <button type="button" onclick="closeAdminModal()" class="px-3 py-1.5 text-xs bg-white border border-[#1D3557]/20 text-[#1D3557] rounded font-bold">取消</button>
-        <button type="button" id="btnSubmitV2Login" onclick="submitV2Login()" class="px-4 py-1.5 text-xs bg-[#ED6D35] text-white rounded font-bold">確認登入</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 歷史總庫單筆編輯 Modal -->
-  <div id="modalEdit" class="hidden fixed inset-0 bg-[#1D3557]/65 flex items-center justify-center z-50 p-4">
-    <div class="bg-[#F7F5F0] rounded-lg shadow-xl p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-3 text-xs">
-      <h2 class="text-base font-bold text-[#1D3557]">編輯歷年案件</h2>
-      <input type="hidden" id="editId" />
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="font-bold block mb-1">年度</label><input id="editYear" type="text" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-        <div><label class="font-bold block mb-1">分署</label><input id="editBranch" type="text" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-        <div><label class="font-bold block mb-1">縣市</label><input id="editCounty" type="text" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-        <div><label class="font-bold block mb-1">水系</label><input id="editWater" type="text" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-      </div>
-      <div><label class="font-bold block mb-1">案件名稱</label><input id="editName" type="text" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label class="font-bold block mb-1">核定經費 (千元)</label><input id="editApproved" type="number" step="0.001" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-        <div><label class="font-bold block mb-1">可支用經費 (千元)</label><input id="editUsable" type="number" step="0.001" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-        <div><label class="font-bold block mb-1">工程編號</label><input id="editCode" type="text" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-        <div><label class="font-bold block mb-1">座標點位</label><input id="editCoords" type="text" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-      </div>
-      <div><label class="font-bold block mb-1">地方關切</label><input id="editConcern" type="text" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1" /></div>
-      <div><label class="font-bold block mb-1">備註資訊</label><textarea id="editRemark" rows="2" class="w-full border border-[#1D3557]/20 bg-white rounded px-2 py-1"></textarea></div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="document.getElementById('modalEdit').classList.add('hidden')" class="px-3 py-1.5 bg-white border border-[#1D3557]/20 rounded font-bold">取消</button>
-        <button onclick="saveEditedProject()" class="px-4 py-1.5 bg-[#ED6D35] text-white rounded font-bold">儲存</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 模組化腳本（依相依順序載入） -->
+  <!-- 模組化腳本（依相依順序載入；靜態彈窗優先同步掛載至 body） -->
+  <script src="js/v2_static_modals.js"></script>
   <script src="js/config.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/admin_excel.js"></script>
   <script src="js/mobile_view.js"></script>
-  <script src="js/v2_approval.js"></script>
-  <script src="js/v2_progress.js"></script>
+  <script src="js/v2_approval_columns.js"></script>
+  <script src="js/approval/approval_core.js"></script>
+  <script src="js/approval/approval_auth.js"></script>
+  <script src="js/approval/approval_view.js"></script>
+  <script src="js/approval/approval_table.js"></script>
+  <script src="js/approval/approval_import.js"></script>
+  <script src="js/approval/approval_editor.js"></script>
+  <script src="js/approval/approval_modals.js"></script>
+  <script src="js/progress/progress_stats.js"></script>
+  <script src="js/progress/progress_core.js"></script>
+  <script src="js/progress/progress_view.js"></script>
+  <script src="js/progress/progress_modal.js"></script>
   <script src="js/v2_ecology.js"></script>
   <script src="js/v2_ecology_charts.js"></script>
   <script src="js/budget/budget_core.js"></script>
@@ -521,5 +344,6 @@
   <script src="js/budget/budget_ledger_export.js"></script>
   <script src="js/budget/budget_workbench.js"></script>
   <script src="js/v2_app.js"></script>
+  <script src="js/tab_theme.js"></script>
 </body>
 </html>

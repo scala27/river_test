@@ -189,7 +189,7 @@ function setV2LedgerExportScope(scope) {
  * 單案動態疊加引擎：
  * 1. 同年度有效分錄（status !== '作廢' 且 affects_latest === 1）優先序：決算 > 最高 stage_order 正式變更/結算 > 原始登帳
  * 2. 空污費退回（entry_type === '空污費退回'）獨立列為負數列（列於空污費與合計）
- * 3. 尚無任何分錄之控管案件，以核定經費_千元 * 1000 暫代顯示一次（不寫回資料庫）
+ * 3. 尚無任何分錄之控管案件，以核定經費_千元 * 1000 作為待登帳顯示一次（不寫回資料庫）
  */
 function computeV2CaseLatestBudget(caseObj) {
   const uid = caseObj.case_uid;
@@ -280,9 +280,9 @@ function computeV2CaseLatestBudget(caseObj) {
     const baseYr = parseInt(caseObj["核定年度"], 10) || (new Date().getFullYear() - 1911);
     rows.push({
       fund_year: baseYr,
-      year_label: `${baseYr} (核定暫代)`,
+      year_label: `${baseYr} (待登帳)`,
       year_project_code: caseObj["工程編號"] || "",
-      entry_type: "核定經費暫代",
+      entry_type: "待登帳",
       doc_no: caseObj["核定文號"] || "",
       work_fee: 0,
       other_fee: 0,
@@ -290,7 +290,7 @@ function computeV2CaseLatestBudget(caseObj) {
       mgmt_fee: 0,
       land_fee: 0,
       total_fee: approvedYuan,
-      remark: "尚無正式登帳紀錄，合計暫以核定經費顯示一次（不寫入分錄表）",
+      remark: "尚無正式登帳紀錄，合計先以核定經費列示待登帳（不寫入分錄表）",
       is_placeholder: true,
       is_refund: false
     });

@@ -148,7 +148,7 @@ function renderBudgetWorkbenchArea() {
       <div class="bg-white border border-[#E6E0D4] rounded-lg p-3 space-y-2 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="font-bold text-[#2E1A47]">各年度最新有效經費與跨年度整合表（單位：${unitLbl}）</div>
-          ${comp.isUsingPlaceholder ? `<span class="bud-badge is-placeholder">核定經費暫代顯示（尚無分錄登帳）</span>` : ""}
+          ${comp.isUsingPlaceholder ? `<span class="bud-badge is-placeholder">待登帳顯示（尚無分錄登帳）</span>` : ""}
         </div>
         <div class="overflow-x-auto border border-[#E6E0D4] rounded">
           <table class="w-full text-left border-collapse text-xs">

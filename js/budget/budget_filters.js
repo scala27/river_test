@@ -168,11 +168,40 @@ function matchBudgetYearScope(caseObj, yearScope) {
   return rawYr === scope;
 }
 
+function getSettledBudgetUidSet() {
+  const set = new Set();
+  (v2BudgetEntries || []).forEach(e => {
+    if (e.case_uid && String(e.status || "有效") !== "作廢" && e.entry_type === "決算") {
+      set.add(e.case_uid);
+    }
+  });
+  return set;
+}
+
+function getValidBudgetEntryUidSet() {
+  const set = new Set();
+  (v2BudgetEntries || []).forEach(e => {
+    if (e.case_uid && String(e.status || "有效") !== "作廢") {
+      set.add(e.case_uid);
+    }
+  });
+  return set;
+}
+
+function isV2CaseAwardedInProgress(caseObj) {
+  const actualAward = String(caseObj?.["實際決標日"] || "").trim();
+  if (actualAward !== "") return true;
+  const execStatus = String(caseObj?.["執行狀態"] || "").trim();
+  return execStatus.includes("已決標") || execStatus.includes("施工中") || execStatus.includes("已完工");
+}
+
 function syncBudgetNavBadge() {
+  const settledUidSet = getSettledBudgetUidSet();
   const recentCnt = (v2ActiveCases || []).filter(c =>
     c.lifecycle_stage !== "撤案" &&
     c.lifecycle_stage !== "已結案入庫" &&
-    matchBudgetYearScope(c, V2_BUDGET_SCOPE_RECENT)
+    matchBudgetYearScope(c, V2_BUDGET_SCOPE_RECENT) &&
+    !settledUidSet.has(c.case_uid)
   ).length;
   const navBudget = document.getElementById("navBadgeBudget");
   const bCnt = document.getElementById("lblStage2BudgetCount");
@@ -190,7 +219,10 @@ function getV2CaseEntryStatusMeta(caseObj, comp) {
   if (comp && Array.isArray(comp.allValidEntries) && comp.allValidEntries.length > 0) {
     return { key: "POSTED", label: "已登帳", cls: "is-posted" };
   }
-  return { key: "PLACEHOLDER", label: "核定暫代", cls: "is-placeholder" };
+  if (isV2CaseAwardedInProgress(caseObj)) {
+    return { key: "AWARDED_UNREPORTED", label: "已決標未報帳", cls: "is-awarded-warn" };
+  }
+  return { key: "PLACEHOLDER", label: "待登帳", cls: "is-placeholder" };
 }
 
 function getBudgetFilters() {
@@ -199,33 +231,21 @@ function getBudgetFilters() {
     branch: document.getElementById("selBudBranch")?.value || "ALL",
     nature: document.getElementById("selBudControlNature")?.value || "CONTROLLED",
     status: document.getElementById("selBudHandlingStatus")?.value || "ALL",
-    entryStatus: document.getElementById("selBudEntryStatus")?.value || "ALL",
+    entryStatus: document.getElementById("selBudEntryStatus")?.value || "ACTIVE_UNSETTLED",
     kw: normalizeText(document.getElementById("txtBudKeyword")?.value || "").trim()
   };
 }
 
-function getBudgetScopedSummaryCounts(yearScope) {
-  const activeList = (v2ActiveCases || []).filter(c => c.lifecycle_stage !== "撤案");
-  const scopedList = activeList.filter(c => matchBudgetYearScope(c, yearScope));
-  const scopedUidSet = new Set(scopedList.map(c => c.case_uid));
-  const controlledCount = scopedList.filter(c => !isV2NonControlledCase(c)).length;
-  const pendingPlannedCount = (v2BudgetPlanned || []).filter(
-    p => p.status === "待確認" && scopedUidSet.has(p.case_uid)
-  ).length;
-  return { controlledCount, pendingPlannedCount };
-}
-
-function updateBudgetWarSummaryBadges() {
-  const { year } = getBudgetFilters();
-  const { controlledCount, pendingPlannedCount } = getBudgetScopedSummaryCounts(year);
-  const ctrlEl = document.getElementById("lblBudControlledCount");
-  const pendEl = document.getElementById("lblBudPendingPlannedCount");
-  if (ctrlEl) ctrlEl.textContent = `控管案件 ${controlledCount.toLocaleString()} 筆`;
-  if (pendEl) pendEl.textContent = `待確認通知 ${pendingPlannedCount.toLocaleString()} 筆`;
-}
-
-function getFilteredBudgetCases() {
-  const { year, branch, nature, status, entryStatus, kw } = getBudgetFilters();
+function filterBudgetCasesByCriteria(filters, options = {}) {
+  const {
+    year = V2_BUDGET_SCOPE_RECENT,
+    branch = "ALL",
+    nature = "CONTROLLED",
+    status = "ALL",
+    entryStatus = "ACTIVE_UNSETTLED",
+    kw = ""
+  } = filters || {};
+  const ignoreNature = Boolean(options.ignoreNature);
   const kwUpper = kw.toUpperCase();
   const isFullCode = V2_FULL_CODE_REGEX.test(kwUpper);
 
@@ -239,16 +259,20 @@ function getFilteredBudgetCases() {
     if (!matchBudgetYearScope(c, year)) return false;
     if (branch !== "ALL" && v2NormBranch(c["分署"]) !== branch) return false;
 
-    const isNonCtrl = isV2NonControlledCase(c);
-    if (nature === "CONTROLLED" && isNonCtrl) return false;
-    if (nature === "NON_CONTROLLED" && !isNonCtrl) return false;
+    if (!ignoreNature) {
+      const isNonCtrl = isV2NonControlledCase(c);
+      if (nature === "CONTROLLED" && isNonCtrl) return false;
+      if (nature === "NON_CONTROLLED" && !isNonCtrl) return false;
+    }
 
     if (entryStatus === "HAS_NOTICE" && !pendingUidSet.has(c.case_uid)) return false;
 
     if (needComp) {
       const comp = computeV2CaseLatestBudget(c);
       if (status !== "ALL" && calcV2HandlingStatus(c, comp) !== status) return false;
-      if (entryStatus !== "ALL" && entryStatus !== "HAS_NOTICE") {
+      if (entryStatus === "ACTIVE_UNSETTLED") {
+        if (comp.isSettled) return false;
+      } else if (entryStatus !== "ALL" && entryStatus !== "HAS_NOTICE") {
         const meta = getV2CaseEntryStatusMeta(c, comp);
         if (meta.key !== entryStatus) return false;
       }
@@ -272,4 +296,49 @@ function getFilteredBudgetCases() {
     }
     return true;
   });
+}
+
+function getBudgetScopedSummaryCounts(filtersOrYear) {
+  const filters = typeof filtersOrYear === "object" && filtersOrYear !== null
+    ? filtersOrYear
+    : { ...getBudgetFilters(), year: filtersOrYear || V2_BUDGET_SCOPE_RECENT };
+  const scopedList = filterBudgetCasesByCriteria(filters, { ignoreNature: true });
+  const scopedUidSet = new Set(scopedList.map(c => c.case_uid));
+  const controlledCount = scopedList.filter(c => !isV2NonControlledCase(c)).length;
+  const pendingPlannedCount = (v2BudgetPlanned || []).filter(
+    p => p.status === "待確認" && scopedUidSet.has(p.case_uid)
+  ).length;
+
+  const validEntryUidSet = getValidBudgetEntryUidSet();
+  const yearBranchList = (v2ActiveCases || []).filter(c =>
+    c.lifecycle_stage !== "撤案" &&
+    !isV2NonControlledCase(c) &&
+    matchBudgetYearScope(c, filters.year) &&
+    (filters.branch === "ALL" || !filters.branch || v2NormBranch(c["分署"]) === filters.branch)
+  );
+  const awardedUnreportedCount = yearBranchList.filter(
+    c => !validEntryUidSet.has(c.case_uid) && isV2CaseAwardedInProgress(c)
+  ).length;
+
+  return { controlledCount, pendingPlannedCount, awardedUnreportedCount };
+}
+
+function updateBudgetWarSummaryBadges() {
+  const filters = getBudgetFilters();
+  const { controlledCount, pendingPlannedCount, awardedUnreportedCount } = getBudgetScopedSummaryCounts(filters);
+  const ctrlEl = document.getElementById("lblBudControlledCount");
+  const pendEl = document.getElementById("lblBudPendingPlannedCount");
+  const warnBtn = document.getElementById("btnBudAwardedUnreported");
+  if (ctrlEl) ctrlEl.textContent = `控管案件 ${controlledCount.toLocaleString()} 筆`;
+  if (pendEl) pendEl.textContent = `待確認通知 ${pendingPlannedCount.toLocaleString()} 筆`;
+  if (warnBtn) {
+    warnBtn.textContent = `已決標未報帳 ${awardedUnreportedCount.toLocaleString()} 筆`;
+    const isActive = filters.entryStatus === "AWARDED_UNREPORTED";
+    warnBtn.classList.toggle("is-active", isActive);
+    warnBtn.setAttribute("aria-pressed", isActive ? "true" : "false");
+  }
+}
+
+function getFilteredBudgetCases() {
+  return filterBudgetCasesByCriteria(getBudgetFilters());
 }

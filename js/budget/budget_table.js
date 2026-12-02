@@ -95,6 +95,9 @@ function renderBudgetMainTableRow(c, pendingCountMap, canEdit) {
   const handlingTag = hStatus !== "一般案件"
     ? `<span class="bud-subtag">${escapeHtmlAttr(hStatus)}</span>`
     : "";
+  const awardDate = entryMeta.key === "AWARDED_UNREPORTED"
+    ? String(c["實際決標日"] || "").trim()
+    : "";
 
   const btnCls = canEdit ? "bud-action-btn is-cta" : "bud-action-btn is-view";
   const btnLabel = canEdit ? "登載" : "檢視";
@@ -117,6 +120,7 @@ function renderBudgetMainTableRow(c, pendingCountMap, canEdit) {
           <span class="bud-badge ${entryMeta.cls}">${entryMeta.label}</span>
           ${pendingCnt > 0 ? `<span class="bud-badge is-notice">通知 ${pendingCnt}</span>` : ""}
         </div>
+        ${awardDate ? `<div class="bud-award-date">決標 ${escapeHtmlAttr(awardDate)}</div>` : ""}
       </td>
       ${renderBudgetAmountCell(comp.approvedYuan)}
       ${feeCellsHtml}

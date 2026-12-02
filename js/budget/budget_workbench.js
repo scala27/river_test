@@ -37,6 +37,17 @@ function onBudgetFilterChange() {
   }
 }
 
+function toggleBudgetAwardedUnreportedFilter() {
+  if (v2BudgetSubMode !== "workbench") {
+    v2BudgetSubMode = "workbench";
+    renderBudgetView();
+  }
+  const selEntry = document.getElementById("selBudEntryStatus");
+  if (!selEntry) return;
+  selEntry.value = selEntry.value === "AWARDED_UNREPORTED" ? "ACTIVE_UNSETTLED" : "AWARDED_UNREPORTED";
+  onBudgetFilterChange();
+}
+
 function closeBudgetExportMenu() {
   const menu = document.getElementById("budgetExportMenu");
   const btn = document.getElementById("btnBudgetExportToggle");
@@ -84,7 +95,13 @@ function renderBudgetView() {
 
   const validYearScopes = [V2_BUDGET_SCOPE_RECENT, V2_BUDGET_SCOPE_LEGACY, "ALL", ...years];
   const effectiveYear = validYearScopes.includes(prev.year) ? prev.year : V2_BUDGET_SCOPE_RECENT;
-  const { controlledCount, pendingPlannedCount } = getBudgetScopedSummaryCounts(effectiveYear);
+  const validEntryScopes = ["ACTIVE_UNSETTLED", "AWARDED_UNREPORTED", "PLACEHOLDER", "POSTED", "SETTLED", "HAS_NOTICE", "ALL"];
+  const effectiveEntryStatus = validEntryScopes.includes(prev.entryStatus) ? prev.entryStatus : "ACTIVE_UNSETTLED";
+  const { controlledCount, pendingPlannedCount, awardedUnreportedCount } = getBudgetScopedSummaryCounts({
+    ...prev,
+    year: effectiveYear,
+    entryStatus: effectiveEntryStatus
+  });
 
   if (v2BudgetSubMode === "crossyear" && typeof v2BudgetDrawerOpen !== "undefined" && v2BudgetDrawerOpen && typeof closeV2BudgetDrawer === "function") {
     closeV2BudgetDrawer();
@@ -129,6 +146,9 @@ function renderBudgetView() {
         <span id="lblBudPendingPlannedCount" class="bud-stat-pill is-alert">
           待確認通知 ${pendingPlannedCount.toLocaleString()} 筆
         </span>
+        <button type="button" id="btnBudAwardedUnreported" onclick="toggleBudgetAwardedUnreportedFilter()" aria-pressed="${effectiveEntryStatus === "AWARDED_UNREPORTED" ? "true" : "false"}" class="bud-stat-pill is-warn-btn${effectiveEntryStatus === "AWARDED_UNREPORTED" ? " is-active" : ""}">
+          已決標未報帳 ${awardedUnreportedCount.toLocaleString()} 筆
+        </button>
       </div>
 
       <div class="bud-topbar-right">
@@ -166,11 +186,13 @@ function renderBudgetView() {
           <option value="解約">解約</option>
         </select>
         <select id="selBudEntryStatus" onchange="onBudgetFilterChange()" class="border border-[#E6E0D4] rounded px-2 py-1 bg-white text-[#2E1A47] font-medium text-xs">
-          <option value="ALL">全部登帳狀態</option>
-          <option value="PLACEHOLDER">核定暫代(未登帳)</option>
+          <option value="ACTIVE_UNSETTLED">執行中未決算（預設）</option>
+          <option value="AWARDED_UNREPORTED">已決標未報帳</option>
+          <option value="PLACEHOLDER">待登帳(未發包)</option>
           <option value="POSTED">已登帳(未決算)</option>
           <option value="SETTLED">已決算</option>
           <option value="HAS_NOTICE">有待確認通知</option>
+          <option value="ALL">全部登帳狀態</option>
         </select>
         <input id="txtBudKeyword" type="text" oninput="onBudgetFilterChange()" placeholder="案名 / 完整工程編號（精準比對）/ 縣市" class="border border-[#E6E0D4] rounded px-2.5 py-1 bg-white text-[#2E1A47] text-xs flex-1 min-w-[200px]" />
       </div>
@@ -194,7 +216,7 @@ function renderBudgetView() {
     if (selBranch) selBranch.value = prev.branch;
     if (selNature) selNature.value = prev.nature;
     if (selStatus) selStatus.value = prev.status;
-    if (selEntry) selEntry.value = prev.entryStatus || "ALL";
+    if (selEntry) selEntry.value = effectiveEntryStatus;
     if (txtKw) txtKw.value = prev.kw;
 
     if (typeof renderBudgetMainTable === "function") {

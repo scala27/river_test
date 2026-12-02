@@ -58,6 +58,9 @@ let v2BudgetDraft = {
 };
 
 const V2_FULL_CODE_REGEX = /^\d{3}-[A-Z]-\d{3}-\d{2}-\d{3}-\d{3}$/i;
+const V2_BUDGET_RECENT_MIN_YEAR = 110;
+const V2_BUDGET_SCOPE_RECENT = "RECENT_110";
+const V2_BUDGET_SCOPE_LEGACY = "LEGACY_PRE_110";
 const V2_PLANNED_STAGE_OPTIONS = ["第1次變更", "第2次變更", "第3次變更", "第4次變更", "第5次變更", "第6次變更", "結算", "其他"];
 const V2_PLANNED_STATUS_OPTIONS = ["待確認", "已勾稽確認", "取消", "改由其他文號確認"];
 const V2_REVISION_STAGE_OPTIONS = [
@@ -118,6 +121,9 @@ function initV2BudgetData(json) {
   v2BudgetAuditLogs = Array.isArray(json.budgetAuditLogs) ? json.budgetAuditLogs : [];
   if (v2BudgetSelectedUid) {
     resetV2BudgetDraftForCase(v2BudgetSelectedUid);
+  }
+  if (typeof syncBudgetNavBadge === "function") {
+    setTimeout(syncBudgetNavBadge, 0);
   }
 }
 
@@ -316,209 +322,4 @@ function computeV2CaseLatestBudget(caseObj) {
     refundEntries,
     settlementEntries
   };
-}
-
-function getPostedAmountForYear(comp, fundYear) {
-  const y = parseInt(fundYear, 10);
-  const rec = comp.yearMap ? comp.yearMap[y] : null;
-  if (!rec) {
-    return { work_fee: 0, other_fee: 0, air_fee: 0, mgmt_fee: 0, land_fee: 0, total_fee: 0 };
-  }
-  return {
-    work_fee: Number(rec.work_fee) || 0,
-    other_fee: Number(rec.other_fee) || 0,
-    air_fee: Number(rec.air_fee) || 0,
-    mgmt_fee: Number(rec.mgmt_fee) || 0,
-    land_fee: Number(rec.land_fee) || 0,
-    total_fee: Number(rec.total_fee) || 0
-  };
-}
-
-function resetV2BudgetDraftForCase(uid) {
-  const caseObj = (v2ActiveCases || []).find(c => c.case_uid === uid);
-  const today = getTodayIsoDate();
-  if (!caseObj) {
-    v2BudgetDraft.caseUid = "";
-    return;
-  }
-
-  const comp = computeV2CaseLatestBudget(caseObj);
-  const postedYears = Object.keys(comp.yearMap || {}).map(Number).sort((a, b) => a - b);
-  const baseYear = postedYears.length
-    ? postedYears[postedYears.length - 1]
-    : (parseInt(caseObj["核定年度"], 10) || (new Date().getFullYear() - 1911));
-
-  let suggestedStage = "原始登帳";
-  if (postedYears.length > 0) {
-    const nonSettleOrders = comp.allValidEntries
-      .filter(e => e.entry_type !== "空污費退回" && e.entry_type !== "決算")
-      .map(e => Number(e.stage_order) || 0);
-    const maxStageOrder = nonSettleOrders.length ? Math.max(...nonSettleOrders) : 0;
-    if (maxStageOrder === 0) suggestedStage = "第1次變更";
-    else if (maxStageOrder < 6) suggestedStage = `第${maxStageOrder + 1}次變更`;
-    else suggestedStage = "結算";
-  }
-
-  const baseAmt = getPostedAmountForYear(comp, baseYear);
-
-  v2BudgetDraft = {
-    caseUid: uid,
-    plannedEditId: "",
-    plannedDate: today,
-    plannedDocNo: "",
-    plannedTargetYear: baseYear,
-    plannedStage: "第1次變更",
-    plannedStatus: "待確認",
-    plannedAfter: { work: "", other: "", air: "", mgmt: "", land: "" },
-    plannedInc: { work: "", other: "", air: "", mgmt: "", land: "" },
-    plannedRemark: "",
-    revStage: suggestedStage,
-    revDocDate: today,
-    revDocNo: "",
-    revAffectsLatest: true,
-    revRemark: "",
-    revLinkedNoticeIds: getActiveStageLinkedNoticeIds(uid, suggestedStage),
-    revRows: buildInitialRevisionRows(caseObj, comp),
-    refundYear: baseYear,
-    refundDate: today,
-    refundDocNo: "",
-    refundAmount: "",
-    refundRemark: "",
-    completionDate: String(caseObj["實際完工日"] || "").trim(),
-    settleYear: baseYear,
-    settleDate: today,
-    settleDocNo: "",
-    settleWork: String(baseAmt.work_fee),
-    settleOther: String(baseAmt.other_fee),
-    settleAir: String(baseAmt.air_fee),
-    settleMgmt: String(baseAmt.mgmt_fee),
-    settleLand: String(baseAmt.land_fee),
-    settleRemark: ""
-  };
-}
-
-function buildInitialRevisionRows(caseObj, comp) {
-  const postedYears = Object.keys(comp.yearMap || {}).map(Number).sort((a, b) => a - b);
-  if (postedYears.length > 0) {
-    return postedYears.map(y => {
-      const r = comp.yearMap[y];
-      return {
-        fund_year: y,
-        year_project_code: r.year_project_code || caseObj["工程編號"] || "",
-        work_fee: String(Math.round(r.work_fee || 0)),
-        other_fee: String(Math.round(r.other_fee || 0)),
-        air_fee: String(Math.round(r.air_fee || 0)),
-        mgmt_fee: String(Math.round(r.mgmt_fee || 0)),
-        land_fee: String(Math.round(r.land_fee || 0)),
-        remark: ""
-      };
-    });
-  }
-  const baseYear = parseInt(caseObj["核定年度"], 10) || (new Date().getFullYear() - 1911);
-  return [{
-    fund_year: baseYear,
-    year_project_code: caseObj["工程編號"] || "",
-    work_fee: "0",
-    other_fee: "0",
-    air_fee: "0",
-    mgmt_fee: "0",
-    land_fee: "0",
-    remark: ""
-  }];
-}
-
-function getActiveStageVersionGroupIds(uid, stageLabel) {
-  return new Set(
-    v2BudgetEntries
-      .filter(e => e.case_uid === uid && e.entry_type === stageLabel && String(e.status || "有效") !== "作廢")
-      .map(e => String(e.version_group_id || "").trim())
-      .filter(Boolean)
-  );
-}
-
-function getActiveStageLinkedNoticeIds(uid, stageLabel) {
-  const activeVerIds = getActiveStageVersionGroupIds(uid, stageLabel);
-  if (!activeVerIds.size) return [];
-  return v2BudgetPlanned
-    .filter(p => p.case_uid === uid && activeVerIds.has(String(p.linked_version_group_id || "").trim()))
-    .map(p => p.notice_id);
-}
-
-function getLinkablePlannedNotices(uid, stageLabel) {
-  const activeVerIds = getActiveStageVersionGroupIds(uid, stageLabel);
-  return v2BudgetPlanned.filter(p => {
-    if (p.case_uid !== uid) return false;
-    const st = String(p.status || "待確認").trim();
-    if (st === "取消" || st === "改由其他文號確認") return false;
-    const lv = String(p.linked_version_group_id || "").trim();
-    return (st === "待確認" && !lv) || (lv && activeVerIds.has(lv));
-  });
-}
-
-function isRevisionDeltaAllowed(actualDelta, plannedDelta) {
-  if (Math.abs(plannedDelta) < 0.0001) return true;
-  if (plannedDelta >= 0) return actualDelta <= plannedDelta + 0.0001;
-  return actualDelta >= plannedDelta - 0.0001;
-}
-
-function calcV2HandlingStatus(caseObj, computedBudget) {
-  const execStatus = String(caseObj["執行狀態"] || "").trim();
-  if (execStatus.includes("解約")) return "解約";
-  if (execStatus.includes("暫緩")) return "暫緩辦理";
-  const hasAward = Boolean(String(caseObj["實際決標日"] || "").trim());
-  const hasBasis = (parseFloat(caseObj["核定經費_千元"]) || 0) > 0 || Boolean(String(caseObj["工程編號"] || "").trim());
-  if (hasBasis && !hasAward && !computedBudget.hasPostedFees) {
-    return "尚未決標";
-  }
-  return "一般案件";
-}
-
-function getBudgetFilters() {
-  return {
-    year: document.getElementById("selBudYear")?.value || "ALL",
-    branch: document.getElementById("selBudBranch")?.value || "ALL",
-    nature: document.getElementById("selBudControlNature")?.value || "CONTROLLED",
-    status: document.getElementById("selBudHandlingStatus")?.value || "ALL",
-    kw: normalizeText(document.getElementById("txtBudKeyword")?.value || "").trim()
-  };
-}
-
-function getFilteredBudgetCases() {
-  const { year, branch, nature, status, kw } = getBudgetFilters();
-  const kwUpper = kw.toUpperCase();
-  const isFullCode = V2_FULL_CODE_REGEX.test(kwUpper);
-
-  const activeList = (v2ActiveCases || []).filter(c => c.lifecycle_stage !== "撤案");
-
-  return activeList.filter(c => {
-    if (year !== "ALL" && String(c["核定年度"]) !== year) return false;
-    if (branch !== "ALL" && v2NormBranch(c["分署"]) !== branch) return false;
-
-    const isNonCtrl = isV2NonControlledCase(c);
-    if (nature === "CONTROLLED" && isNonCtrl) return false;
-    if (nature === "NON_CONTROLLED" && !isNonCtrl) return false;
-
-    if (status !== "ALL") {
-      const comp = computeV2CaseLatestBudget(c);
-      if (calcV2HandlingStatus(c, comp) !== status) return false;
-    }
-
-    if (kw) {
-      const caseCodes = [String(c["工程編號"] || "").trim().toUpperCase()];
-      v2BudgetEntries.forEach(e => {
-        if (e.case_uid === c.case_uid && e.year_project_code) {
-          caseCodes.push(String(e.year_project_code).trim().toUpperCase());
-        }
-      });
-
-      if (isFullCode) {
-        if (!caseCodes.includes(kwUpper)) return false;
-      } else {
-        const kwLower = kw.toLowerCase();
-        const hay = `${c.case_uid} ${c["案件名稱"]} ${caseCodes.join(" ")} ${c["縣市"]} ${c["溪別"] || ""} ${c["水系"]}`.toLowerCase();
-        if (!hay.includes(kwLower)) return false;
-      }
-    }
-    return true;
-  });
 }

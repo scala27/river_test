@@ -194,35 +194,35 @@ function renderCrossYearBatchView() {
 
   const tbodyHtml = rows.map((r, idx) => {
     const disabledAttr = (!isAdmin || r.isSettled) ? "disabled" : "";
-    const rowBg = r.isSettled ? "bg-slate-100 opacity-65" : (idx % 2 === 0 ? "bg-white" : "bg-[#F7F5F0]/75");
+    const rowBg = r.isSettled ? "bg-[#F4F2ED] opacity-65" : (idx % 2 === 0 ? "bg-white" : "bg-[#FAF8F5]");
 
     return `
       <tr class="${rowBg}">
         <td class="px-2 py-1.5 text-center font-bold whitespace-nowrap">${escapeHtmlAttr(r.branch)}</td>
         <td class="px-2 py-1.5 whitespace-nowrap">${escapeHtmlAttr(r.nature)}</td>
-        <td class="px-2 py-1.5 font-bold text-[#1D3557] min-w-[200px]">${escapeHtmlAttr(r.name)}</td>
+        <td class="px-2 py-1.5 font-bold text-[#2E1A47] min-w-[200px]">${escapeHtmlAttr(r.name)}</td>
         <td class="px-2 py-1.5 font-mono text-[11px] whitespace-nowrap">${escapeHtmlAttr(r.fromCode || "-")}</td>
         <td class="px-2 py-1.5">
-          <input type="text" value="${escapeHtmlAttr(r.nextCode)}" ${disabledAttr} oninput="updateCrossYearRowField(${idx},'nextCode',this.value)" placeholder="次年編號" class="w-32 border border-[#1D3557]/20 bg-white rounded px-1.5 py-0.5 font-mono text-[11px]" />
+          <input type="text" value="${escapeHtmlAttr(r.nextCode)}" ${disabledAttr} oninput="updateCrossYearRowField(${idx},'nextCode',this.value)" placeholder="次年編號" class="w-32 border border-[#E6E0D4] bg-white rounded px-1.5 py-0.5 font-mono text-[11px]" />
         </td>
-        <td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatBudgetAmount(r.fromTotal)}</td>
-        <td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatBudgetAmount(r.toTotal)}</td>
+        <td class="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">${formatBudgetAmount(r.fromTotal)}</td>
+        <td class="px-2 py-1.5 text-right font-mono tabular-nums whitespace-nowrap">${formatBudgetAmount(r.toTotal)}</td>
         <td class="px-2 py-1.5 text-center bg-[#eaf4ff]/80">
-          <input type="checkbox" ${r.crossMode === "續列後續年度" ? "checked" : ""} ${disabledAttr} onchange="updateCrossYearRowMode(${idx},'續列後續年度')" class="rounded accent-[#004E89]" />
+          <input type="checkbox" ${r.crossMode === "續列後續年度" ? "checked" : ""} ${disabledAttr} onchange="updateCrossYearRowMode(${idx},'續列後續年度')" class="rounded accent-[#2E1A47]" />
         </td>
-        <td class="px-2 py-1.5 text-center bg-[#fff4e8]/80">
-          <input type="checkbox" ${r.crossMode === "次年無經費未決算" ? "checked" : ""} ${disabledAttr} onchange="updateCrossYearRowMode(${idx},'次年無經費未決算')" class="rounded accent-[#ED6D35]" />
+        <td class="px-2 py-1.5 text-center bg-[#FEF9C3]/80">
+          <input type="checkbox" ${r.crossMode === "次年無經費未決算" ? "checked" : ""} ${disabledAttr} onchange="updateCrossYearRowMode(${idx},'次年無經費未決算')" class="rounded accent-[#CA8A04]" />
         </td>
-        <td class="px-2 py-1.5 text-center bg-[#f2ecff]/80 whitespace-nowrap">
+        <td class="px-2 py-1.5 text-center bg-[#F3E8FF]/80 whitespace-nowrap">
           <div class="inline-flex items-center gap-1">
-            <input type="checkbox" ${r.crossMode === "改列其他年度新案" ? "checked" : ""} ${disabledAttr} onchange="updateCrossYearRowMode(${idx},'改列其他年度新案')" class="rounded accent-purple-700" />
-            <select ${disabledAttr || r.crossMode !== "改列其他年度新案" ? "disabled" : ""} onchange="updateCrossYearRowField(${idx},'relistYear',this.value)" class="border border-[#1D3557]/20 bg-white rounded px-1 py-0.5 text-[11px] font-mono">
+            <input type="checkbox" ${r.crossMode === "改列其他年度新案" ? "checked" : ""} ${disabledAttr} onchange="updateCrossYearRowMode(${idx},'改列其他年度新案')" class="rounded accent-[#2E1A47]" />
+            <select ${disabledAttr || r.crossMode !== "改列其他年度新案" ? "disabled" : ""} onchange="updateCrossYearRowField(${idx},'relistYear',this.value)" class="border border-[#E6E0D4] bg-white rounded px-1 py-0.5 text-[11px] font-mono">
               ${relistYearOptions.map(y => `<option value="${y}" ${r.relistYear === y ? "selected" : ""}>${y}年</option>`).join("")}
             </select>
           </div>
         </td>
         <td class="px-2 py-1.5">
-          <input type="text" value="${escapeHtmlAttr(r.remark)}" ${disabledAttr} oninput="updateCrossYearRowField(${idx},'remark',this.value)" placeholder="跨年度備註" class="w-28 border border-[#1D3557]/20 bg-white rounded px-1.5 py-0.5 text-[11px]" />
+          <input type="text" value="${escapeHtmlAttr(r.remark)}" ${disabledAttr} oninput="updateCrossYearRowField(${idx},'remark',this.value)" placeholder="跨年度備註" class="w-28 border border-[#E6E0D4] bg-white rounded px-1.5 py-0.5 text-[11px]" />
         </td>
       </tr>
     `;
@@ -230,43 +230,43 @@ function renderCrossYearBatchView() {
 
   return `
     <div class="space-y-2.5 text-xs">
-      <div class="bg-white border border-[#1D3557]/15 rounded-lg p-3 space-y-2">
+      <div class="bg-white border border-[#E6E0D4] rounded-lg p-3 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
-            <label class="font-bold text-[#1D3557]">來源年度：</label>
-            <input type="number" min="90" max="150" value="${v2CrossYearState.fromYear}" onchange="updateCrossYearFilter('fromYear', this.value)" class="w-16 border border-[#1D3557]/25 rounded px-2 py-1 font-mono font-bold" />
-            <label class="font-bold text-[#1D3557]">跨到年度：</label>
-            <input type="number" min="91" max="151" value="${v2CrossYearState.toYear}" onchange="updateCrossYearFilter('toYear', this.value)" class="w-16 border border-[#1D3557]/25 rounded px-2 py-1 font-mono font-bold" />
-            <select onchange="updateCrossYearFilter('nature', this.value)" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white">
+            <label class="font-bold text-[#2E1A47]">來源年度：</label>
+            <input type="number" min="90" max="150" value="${v2CrossYearState.fromYear}" onchange="updateCrossYearFilter('fromYear', this.value)" class="w-16 border border-[#E6E0D4] rounded px-2 py-1 font-mono font-bold text-[#2E1A47]" />
+            <label class="font-bold text-[#2E1A47]">跨到年度：</label>
+            <input type="number" min="91" max="151" value="${v2CrossYearState.toYear}" onchange="updateCrossYearFilter('toYear', this.value)" class="w-16 border border-[#E6E0D4] rounded px-2 py-1 font-mono font-bold text-[#2E1A47]" />
+            <select onchange="updateCrossYearFilter('nature', this.value)" class="border border-[#E6E0D4] rounded px-2 py-1 bg-white text-[#2E1A47]">
               <option value="CONTROLLED" ${v2CrossYearState.nature === "CONTROLLED" ? "selected" : ""}>控管案件（預設）</option>
               <option value="NON_CONTROLLED" ${v2CrossYearState.nature === "NON_CONTROLLED" ? "selected" : ""}>非控管案件</option>
               <option value="ALL" ${v2CrossYearState.nature === "ALL" ? "selected" : ""}>全部控管別</option>
             </select>
-            <select onchange="updateCrossYearFilter('branch', this.value)" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white">
+            <select onchange="updateCrossYearFilter('branch', this.value)" class="border border-[#E6E0D4] rounded px-2 py-1 bg-white text-[#2E1A47]">
               <option value="ALL" ${v2CrossYearState.branch === "ALL" ? "selected" : ""}>全部分署</option>
               ${V2_BRANCH_KEYS.map(b => `<option value="${b}" ${v2CrossYearState.branch === b ? "selected" : ""}>${v2DisplayBranch(b)}</option>`).join("")}
             </select>
-            <select onchange="updateCrossYearFilter('category', this.value)" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white">
+            <select onchange="updateCrossYearFilter('category', this.value)" class="border border-[#E6E0D4] rounded px-2 py-1 bg-white text-[#2E1A47]">
               <option value="ALL" ${v2CrossYearState.category === "ALL" ? "selected" : ""}>全部工程性質</option>
               ${natures.map(n => `<option value="${escapeHtmlAttr(n)}" ${v2CrossYearState.category === n ? "selected" : ""}>${escapeHtmlAttr(n)}</option>`).join("")}
             </select>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="exportCrossYearExcel()" class="px-3 py-1 rounded bg-[#004E89] hover:bg-[#1D3557] text-white font-bold">匯出跨年度 Excel</button>
+            <button type="button" onclick="exportCrossYearExcel()" class="px-3 py-1 rounded bg-[#2E1A47] hover:bg-[#221236] text-white font-bold">匯出跨年度 Excel</button>
             ${isAdmin ? `
-              <button type="button" onclick="batchCheckCrossYearScope('續列後續年度')" class="px-2.5 py-1 rounded bg-white border border-[#1D3557]/25 text-[#1D3557] hover:bg-[#FAF3E0] font-bold">全選續列</button>
-              <button type="button" onclick="batchCheckCrossYearScope('未納入')" class="px-2.5 py-1 rounded bg-white border border-[#1D3557]/25 text-[#1D3557] hover:bg-[#FAF3E0] font-bold">全部取消</button>
-              <button type="button" id="btnSaveCrossYearBatch" onclick="submitBatchCrossYear()" class="px-3.5 py-1 rounded bg-[#ED6D35] hover:bg-[#D65A24] text-white font-bold">儲存跨年度設定</button>
+              <button type="button" onclick="batchCheckCrossYearScope('續列後續年度')" class="px-2.5 py-1 rounded bg-white border border-[#E6E0D4] text-[#2E1A47] hover:bg-[#FEF9C3] font-bold">全選續列</button>
+              <button type="button" onclick="batchCheckCrossYearScope('未納入')" class="px-2.5 py-1 rounded bg-white border border-[#E6E0D4] text-[#2E1A47] hover:bg-[#FEF9C3] font-bold">全部取消</button>
+              <button type="button" id="btnSaveCrossYearBatch" onclick="submitBatchCrossYear()" class="px-3.5 py-1 rounded bg-[#EAB308] hover:bg-[#CA8A04] text-[#2E1A47] font-bold">儲存跨年度設定</button>
             ` : ""}
           </div>
         </div>
-        <div class="text-[11px] text-[#1D3557]/70">
+        <div class="text-[11px] text-[#5B4B6B]">
           目前維護：<b>${v2CrossYearState.fromYear} 年度跨 ${v2CrossYearState.toYear} 年度案件表</b>（共 ${rows.length} 筆；金額顯示單位：${unitLbl}）。已決算案件自動鎖定不可續列，改列年度強制必須大於 ${v2CrossYearState.fromYear} 年。
         </div>
       </div>
 
-      <div class="overflow-x-auto bg-white border border-[#1D3557]/15 rounded">
+      <div class="overflow-x-auto bg-white border border-[#E6E0D4] rounded">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr>

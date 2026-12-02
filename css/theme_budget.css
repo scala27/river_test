@@ -25,23 +25,11 @@
   color: var(--bud-text);
 }
 
-#viewBudget {
-  background-color: var(--bud-canvas);
-  border: 1px solid var(--bud-border);
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-
+#viewBudget { background-color: var(--bud-canvas); border: 1px solid var(--bud-border); border-radius: 8px; padding: 10px 12px; }
 /* 表單聚焦色覆蓋（僅限經費登載與抽屜） */
-#viewBudget input:focus,
-#viewBudget select:focus,
-#viewBudget textarea:focus,
-#budgetSlideDrawer input:focus,
-#budgetSlideDrawer select:focus,
-#budgetSlideDrawer textarea:focus {
-  outline: none;
-  border-color: var(--bud-primary);
-  box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.28);
+#viewBudget input:focus, #viewBudget select:focus, #viewBudget textarea:focus,
+#budgetSlideDrawer input:focus, #budgetSlideDrawer select:focus, #budgetSlideDrawer textarea:focus {
+  outline: none; border-color: var(--bud-primary); box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.28);
 }
 #viewBudget button:focus-visible,
 #budgetSlideDrawer button:focus-visible { outline: 2px solid var(--bud-accent); outline-offset: 1px; }
@@ -78,6 +66,15 @@
 #viewBudget .bud-stat-pill.is-alert {
   background-color: var(--bud-accent); border-color: var(--bud-accent-hover);
   color: var(--bud-primary); font-weight: 700;
+}
+#viewBudget .bud-stat-pill.is-warn-btn {
+  background-color: #FFF1F2; border-color: #FDA4AF; color: #BE123C; font-weight: 700;
+  cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+#viewBudget .bud-stat-pill.is-warn-btn:hover { background-color: #FFE4E6; border-color: #FB7185; }
+#viewBudget .bud-stat-pill.is-warn-btn.is-active {
+  background-color: #BE123C; border-color: #9F1239; color: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(46, 26, 71, 0.24);
 }
 #viewBudget .bud-unit-group {
   display: inline-flex; align-items: center; gap: 2px; padding: 2px;
@@ -211,6 +208,12 @@
 }
 #viewBudget .bud-badge.is-placeholder,
 #budgetSlideDrawer .bud-badge.is-placeholder { background-color: #FEF9C3; color: #854D0E; border-color: #FDE047; }
+#viewBudget .bud-badge.is-awarded-warn,
+#budgetSlideDrawer .bud-badge.is-awarded-warn { background-color: #FFE4E6; color: #BE123C; border-color: #FDA4AF; }
+#viewBudget .bud-award-date {
+  font-family: var(--font-num); font-variant-numeric: tabular-nums;
+  font-size: 10px; font-weight: 600; color: #BE123C; line-height: 1.25; margin-top: 2px; white-space: nowrap;
+}
 #viewBudget .bud-badge.is-posted,
 #budgetSlideDrawer .bud-badge.is-posted { background-color: #F3E8FF; color: #2E1A47; border-color: #D8B4FE; }
 #viewBudget .bud-badge.is-settled,

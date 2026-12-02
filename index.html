@@ -14,6 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/theme_tabs.css" />
+  <link rel="stylesheet" href="css/theme_budget.css" />
 </head>
 <body data-active-tab="approval" class="min-h-screen flex flex-col bg-[#1D3557]">
   <!-- 頂部導覽列（普魯士藍 #1D3557） -->
@@ -52,7 +53,6 @@
       <input type="file" id="fileV2ApprovalExcel" accept=".xlsx,.xls,.xlsm" class="hidden" onchange="handleV2ApprovalExcelSelect(event)" />
     </div>
   </header>
-
   <main class="flex-1 max-w-[1600px] w-full mx-auto px-2.5 md:px-4 py-2.5 md:py-3 space-y-2.5 md:space-y-3">
     <!-- 歷年資料庫 5 張 KPI 卡片（預設隱藏） -->
     <section id="kpiSection" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
@@ -86,7 +86,6 @@
         <div id="kpiCountySub" class="text-[11px] text-[#1D3557]/80 mt-1 leading-tight"></div>
       </div>
     </section>
-
     <!-- 主工作區容器（卵殼暖米白 #F7F5F0） -->
     <section class="bg-[#F7F5F0] rounded-lg shadow-md border border-white/15 p-2.5 md:p-3.5">
       <!-- 頂部 5 大主導覽分段頁籤列 -->
@@ -188,7 +187,6 @@
             </div>
           </div>
         </div>
-
         <!-- 子頁籤 1：案件明細 -->
         <div id="viewDetail">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -211,13 +209,9 @@
           <div class="hidden md:block overflow-x-auto bg-white border border-[#1D3557]/15 rounded">
             <table id="tblDetail" class="table-fixed w-full text-left border-collapse text-xs">
               <colgroup id="detailColGroup">
-                <col data-col-key="year" style="width: 48px;" /><col data-col-key="appendix" style="width: 82px;" />
-                <col data-col-key="category" style="width: 78px;" /><col data-col-key="branch" style="width: 50px;" />
-                <col data-col-key="county" style="width: 76px;" /><col data-col-key="water" style="width: 84px;" />
-                <col data-col-key="name" style="width: 300px;" /><col data-col-key="approved" style="width: 90px;" />
-                <col data-col-key="usable" style="width: 90px;" /><col data-col-key="code" style="width: 150px;" />
-                <col data-col-key="remark" style="width: 130px;" /><col data-col-key="concern" style="width: 112px;" />
-                <col id="colActionWidth" data-col-key="action" style="width: 0px;" />
+                <col data-col-key="year" style="width: 48px;" /><col data-col-key="appendix" style="width: 82px;" /><col data-col-key="category" style="width: 78px;" /><col data-col-key="branch" style="width: 50px;" />
+                <col data-col-key="county" style="width: 76px;" /><col data-col-key="water" style="width: 84px;" /><col data-col-key="name" style="width: 300px;" /><col data-col-key="approved" style="width: 90px;" />
+                <col data-col-key="usable" style="width: 90px;" /><col data-col-key="code" style="width: 150px;" /><col data-col-key="remark" style="width: 130px;" /><col data-col-key="concern" style="width: 112px;" /><col id="colActionWidth" data-col-key="action" style="width: 0px;" />
               </colgroup>
               <thead class="sticky top-0 z-20 select-none">
                 <tr>
@@ -240,7 +234,6 @@
             </table>
           </div>
         </div>
-
         <!-- 子頁籤 2：縣市經費 -->
         <div id="viewCounty" class="hidden">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -268,7 +261,6 @@
             </div>
           </div>
         </div>
-
         <!-- 子頁籤 3：經費結構 -->
         <div id="viewTrend" class="hidden">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -284,7 +276,6 @@
           </div>
           <div id="chartTrend" class="w-full h-[500px] bg-white rounded border border-[#1D3557]/15"></div>
         </div>
-
         <!-- 子頁籤 4：分署經費 -->
         <div id="viewBranch" class="hidden">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -315,7 +306,6 @@
       </div>
     </section>
   </main>
-
   <!-- 模組化腳本（依相依順序載入；靜態彈窗優先同步掛載至 body） -->
   <script src="js/v2_static_modals.js"></script>
   <script src="js/config.js"></script>
@@ -338,12 +328,16 @@
   <script src="js/v2_ecology.js"></script>
   <script src="js/v2_ecology_charts.js"></script>
   <script src="js/budget/budget_core.js"></script>
+  <script src="js/budget/budget_filters.js"></script>
   <script src="js/budget/budget_planned.js"></script>
   <script src="js/budget/budget_revision.js"></script>
   <script src="js/budget/budget_settlement.js"></script>
   <script src="js/budget/budget_crossyear.js"></script>
   <script src="js/budget/budget_ledger_export.js"></script>
+  <script src="js/budget/budget_table.js"></script>
+  <script src="js/budget/budget_drawer.js"></script>
   <script src="js/budget/budget_workbench.js"></script>
+  <script src="js/budget/budget_workbench_detail.js"></script>
   <script src="js/v2_app.js"></script>
   <script src="js/tab_theme.js"></script>
 </body>

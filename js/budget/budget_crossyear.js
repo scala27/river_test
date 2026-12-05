@@ -128,18 +128,18 @@ async function submitBatchCrossYear() {
       next_year_code: r.nextCode,
       remark: r.remark
     }));
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_budget_batch_save_cross_year",
         passcode: adminPasscode,
         updates
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       alert(json.message);
-      await loadV2LifecycleData(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("lifecycle");
     } else {
       alert(json.message || "儲存失敗");
     }

@@ -132,7 +132,7 @@ async function submitPlannedNotice() {
   const btn = document.getElementById("btnSavePlannedNotice");
   if (btn) { btn.disabled = true; btn.textContent = "儲存中..."; }
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_budget_save_planned",
@@ -160,11 +160,11 @@ async function submitPlannedNotice() {
           remark: v2BudgetDraft.plannedRemark
         }
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       alert(json.message);
-      await loadV2LifecycleData(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("lifecycle");
     } else {
       alert(json.message || "儲存失敗");
     }
@@ -179,7 +179,7 @@ async function deletePlannedNotice(noticeId) {
   if (!adminPasscode) return alert("請先登入署端管理者帳號");
   if (!confirm(`確定刪除預計增減通知 ${noticeId}？`)) return;
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_budget_delete_planned",
@@ -187,11 +187,11 @@ async function deletePlannedNotice(noticeId) {
         case_uid: v2BudgetSelectedUid,
         notice_id: noticeId
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       alert(json.message);
-      await loadV2LifecycleData(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("lifecycle");
     } else {
       alert(json.message || "刪除失敗");
     }

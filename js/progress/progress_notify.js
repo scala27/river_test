@@ -150,13 +150,13 @@ async function saveLineDefaultTemplate(isReset) {
   const orig = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "處理中..."; }
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_save_line_template", role: v2AuthState.role,
         passcode: v2AuthState.passcode, line_template: payloadTpl
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       v2ProgressSettings.line_template = payloadTpl;
@@ -218,13 +218,13 @@ async function saveProgressScheduleSettings() {
   const btn = document.getElementById("btnSaveProgressSchedule");
   if (btn) { btn.disabled = true; btn.textContent = "儲存中..."; }
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_save_progress_schedule", role: v2AuthState.role,
         passcode: v2AuthState.passcode, settings
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       v2ProgressSettings = Object.assign({}, v2ProgressSettings, settings);
@@ -234,7 +234,7 @@ async function saveProgressScheduleSettings() {
       document.getElementById("modalProgressSchedule").classList.add("hidden");
       if (typeof renderProgressView === "function") renderProgressView();
       alert(json.message || "自動排程設定已儲存");
-      await loadV2LifecycleData(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("lifecycle");
     } else {
       alert(json.message || "儲存排程失敗");
     }

@@ -222,15 +222,15 @@ async function submitBranchMonthSignoff() {
   if (!confirm(`確認 ${v2DisplayBranch(bKey)} 已完成 ${curMonth} 月份共 ${myCases.length} 件純工程案件之期程填報？`)) return;
 
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_branch_signoff_month", role: "branch", branch: bKey,
         passcode: v2AuthState.passcode, roc_month: curMonth, total_eng_count: myCases.length
       })
-    });
+    }, 3);
     const json = await res.json();
-    if (json.status === "success") { alert(json.message); await loadV2LifecycleData(false); }
+    if (json.status === "success") { alert(json.message); window.WraIdbCache?.triggerBackgroundSync?.("lifecycle"); }
     else alert(json.message || "簽認失敗");
   } catch (err) {
     alert("簽認失敗：" + err.message);
@@ -244,13 +244,13 @@ async function triggerSendProgressEmail(mode) {
     : "每月例行填報提醒信";
   if (!confirm(`確定立即寄發「${label}」？`)) return;
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_send_progress_emails", role: v2AuthState.role,
         passcode: v2AuthState.passcode, mode
       })
-    });
+    }, 3);
     const json = await res.json();
     alert(json.message || "發送完成");
   } catch (err) {
@@ -287,7 +287,7 @@ async function submitBatchControlDate() {
   if (btn) { btn.disabled = true; btn.textContent = "套用中..."; }
 
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_batch_set_control_date",
@@ -298,12 +298,12 @@ async function submitBatchControlDate() {
         mode,
         control_date: dateVal
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       document.getElementById("modalBatchControlDate")?.classList.add("hidden");
       alert(json.message || "批次套用管控日完成");
-      await loadV2LifecycleData(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("lifecycle");
     } else {
       alert(json.message || "批次套用管控日失敗");
     }

@@ -84,26 +84,26 @@ async function saveV2ProgressEdit() {
   const btn = document.getElementById("btnSaveProgressEdit");
   if (btn) { btn.disabled = true; btn.textContent = "儲存中..."; }
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_progress_update", role: v2AuthState.role,
         branch: v2AuthState.branch, passcode: v2AuthState.passcode, record
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       let msg = json.message || "期程已儲存";
       if (record["實際完工日"]) {
         try {
-          const closeRes = await fetch(GAS_API_URL, {
+          const closeRes = await window.fetchGasWithRetry(GAS_API_URL, {
             method: "POST",
             body: JSON.stringify({
               action: "v2_update_approval",
               passcode: v2AuthState.passcode,
               record: { case_uid: uid, lifecycle_stage: "已結案" }
             })
-          });
+          }, 3);
           const closeJson = await closeRes.json();
           msg += closeJson.status === "success"
             ? "\n已填報實際完工日，執行狀態已更新為『已完工』（本年度案件仍保留於進度管考清單中）。"
@@ -112,9 +112,13 @@ async function saveV2ProgressEdit() {
           msg += "\n已填報實際完工日，執行狀態已更新為『已完工』（本年度案件仍保留於進度管考清單中；主表結案同步連線逾時，請稍後核對）。";
         }
       }
+      const target = (v2ActiveCases || []).find(x => x.case_uid === uid);
+      if (target) Object.assign(target, record, record["實際完工日"] ? { lifecycle_stage: "已結案" } : {});
+      if (typeof renderProgressView === "function") renderProgressView();
       document.getElementById("modalV2ProgressEdit").classList.add("hidden");
+      window.WraIdbCache?.updateCachedSheetData?.("cases_approved", v2ActiveCases);
       alert(msg);
-      await loadV2LifecycleData(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("lifecycle");
     } else {
       alert(json.message || "儲存失敗");
     }
@@ -183,15 +187,15 @@ async function saveBranchContactsSettings() {
   const btn = document.getElementById("btnSaveBranchContacts");
   if (btn) { btn.disabled = true; btn.textContent = "儲存中..."; }
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({ action: "v2_save_branch_contacts", role: v2AuthState.role, passcode: v2AuthState.passcode, contacts })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       document.getElementById("modalBranchContacts").classList.add("hidden");
       alert(json.message);
-      await loadV2LifecycleData(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("lifecycle");
     } else {
       alert(json.message || "儲存失敗");
     }

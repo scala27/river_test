@@ -7,7 +7,7 @@
 
   const TABS = [
     { id: "viewProposed", title: "會前提報", findFilter: (v) => v.querySelector(".prop-toolbar") },
-    { id: "viewApproval", title: "年度核定", findFilter: (v) => v.querySelector("#selAppNature")?.closest("#viewApproval > div") || null },
+    { id: "viewApproval", title: "年度核定", findFilter: (v) => v.querySelector("#appFilterMount, #selAppNature")?.closest("#viewApproval > div") || null },
     { id: "viewProgress", title: "進度管考", findFilter: (v) => v.querySelector("#selProgPhase")?.closest("#viewProgress > div") || null },
     { id: "viewBudget", title: "經費登載", findFilter: (v) => v.querySelector(".bud-filterbar") },
     { id: "viewEcology", title: "生態檢核", findFilter: (v) => v.querySelector("#selEcoPeriod")?.closest("#ecoListWorkspace > div") || null },
@@ -41,7 +41,10 @@
       if (v && v !== "ALL" && v !== "RECENT_110_PLUS" && v !== "CONTROLLED" && v !== "ACTIVE_UNSETTLED") cnt += 1;
     });
     filterEl.querySelectorAll("input[type='text'], input[type='search']").forEach((i) => { if (clean(i.value)) cnt += 1; });
-    filterEl.querySelectorAll("input[type='checkbox']").forEach((c) => { if (c.id !== "chkAll" && c.checked) cnt += 1; });
+    filterEl.querySelectorAll(".appr-ms-btn.is-filtered, .prop-ms-btn.is-filtered").forEach(() => { cnt += 1; });
+    filterEl.querySelectorAll("input[type='checkbox']").forEach((c) => {
+      if (c.id !== "chkAll" && !c.closest(".appr-ms-panel, .prop-ms-panel") && c.checked) cnt += 1;
+    });
     return cnt;
   }
 

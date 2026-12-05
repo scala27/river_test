@@ -1,0 +1,336 @@
+/* 治水雲庫 V2.16 — 第 0 站「會前提報」專屬樣式（Modern Civic-Tech 極簡風） */
+body[data-active-tab="proposed"],
+#viewProposed,
+#propImportModal,
+#mainTabProposed {
+  --prop-primary: #2563EB;
+  --prop-primary-hover: #1D4ED8;
+  --prop-primary-soft: #EFF6FF;
+  --prop-warn: #F97316;
+  --prop-warn-soft: #FFF7ED;
+  --prop-warn-text: #C2410C;
+  --prop-ok: #10B981;
+  --prop-ok-soft: #ECFDF5;
+  --prop-ok-text: #047857;
+  --prop-err: #F43F5E;
+  --prop-err-soft: #FFF1F2;
+  --prop-err-text: #BE123C;
+  --prop-canvas: #F8FAFC;
+  --prop-surface: #FFFFFF;
+  --prop-border: #E2E8F0;
+  --prop-ink: #0F172A;
+  --prop-muted: #475569;
+  --prop-thead: #F1F5F9;
+}
+
+/* 導覽列單排不換行與第 0 站頁籤活化（不動既有 5 頁籤） */
+.v2-main-nav { flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; }
+#mainTabProposed.is-tab-active,
+body[data-active-tab="proposed"] #mainTabProposed {
+  background-color: #EFF6FF !important;
+  color: #2563EB !important;
+  border-color: #BFDBFE;
+  border-bottom: 3px solid #2563EB !important;
+  box-shadow: none !important;
+}
+#mainTabProposed.is-tab-active [id^="navBadge"],
+body[data-active-tab="proposed"] #mainTabProposed [id^="navBadge"] {
+  background-color: #2563EB !important;
+  color: #FFFFFF !important;
+}
+
+/* 主容器 */
+#viewProposed .prop-shell {
+  background-color: var(--prop-canvas);
+  color: var(--prop-ink);
+  border: 1px solid var(--prop-border);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: "Inter", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+
+/* 總帳摘要列 */
+#viewProposed .prop-ledger-bar {
+  background-color: var(--prop-surface);
+  border: 1px solid var(--prop-border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+#viewProposed .prop-ledger-left { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+#viewProposed .prop-ledger-title { font-size: 14px; font-weight: 700; color: var(--prop-ink); display: flex; align-items: center; gap: 8px; }
+#viewProposed .prop-ledger-metrics { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }
+#viewProposed .prop-metric-item { display: inline-flex; align-items: baseline; gap: 6px; }
+#viewProposed .prop-metric-label { font-size: 12px; font-weight: 500; color: var(--prop-muted); }
+#viewProposed .prop-metric-val { font-size: 15px; font-weight: 700; color: var(--prop-primary); font-variant-numeric: tabular-nums; }
+#viewProposed .prop-ledger-right { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#viewProposed .prop-alert-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+  border-radius: 4px; border: 1px solid var(--prop-border);
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background-color: var(--prop-surface); color: var(--prop-muted);
+}
+#viewProposed .prop-alert-repeat { background-color: var(--prop-warn-soft); color: var(--prop-warn-text); border-color: #FED7AA; }
+#viewProposed .prop-alert-unapproved { background-color: var(--prop-err-soft); color: var(--prop-err-text); border-color: #FECDD3; }
+#viewProposed .prop-alert-approved { background-color: var(--prop-ok-soft); color: var(--prop-ok-text); border-color: #A7F3D0; }
+#viewProposed .prop-sync-tag {
+  display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
+  border: 1px solid var(--prop-border); background-color: var(--prop-canvas);
+  color: var(--prop-muted); font-size: 11px; font-weight: 500;
+}
+
+/* 10 分署橫向摘要列（12 欄等寬格線） */
+#viewProposed .prop-branch-strip {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  background-color: var(--prop-surface);
+  border: 1px solid var(--prop-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+#viewProposed .prop-branch-cell {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 7px 4px; background-color: var(--prop-surface); color: var(--prop-muted);
+  border: 0; border-right: 1px solid var(--prop-border); border-bottom: 2px solid transparent;
+  cursor: pointer; transition: background-color 0.14s ease, color 0.14s ease;
+}
+#viewProposed .prop-branch-cell:last-child { border-right: 0; }
+#viewProposed .prop-branch-cell:hover { background-color: var(--prop-canvas); color: var(--prop-ink); }
+#viewProposed .prop-branch-cell.is-active { background-color: var(--prop-primary-soft); color: var(--prop-primary); border-bottom: 2px solid var(--prop-primary); }
+#viewProposed .prop-branch-name { font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+#viewProposed .prop-branch-cnt { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+
+/* 篩選工具列與統一控制項（高度 34px、圓角 4px） */
+#viewProposed .prop-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+#viewProposed .prop-toolbar-left,
+#viewProposed .prop-toolbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#viewProposed .prop-select,
+#viewProposed .prop-input {
+  height: 34px; padding: 0 10px; border: 1px solid var(--prop-border); border-radius: 4px;
+  background-color: var(--prop-surface); color: var(--prop-ink); font-size: 13px; outline: none;
+}
+#viewProposed .prop-select:focus,
+#viewProposed .prop-input:focus { border-color: var(--prop-primary); }
+#viewProposed .prop-btn,
+#propImportModal .prop-btn {
+  height: 34px; padding: 0 12px; border-radius: 4px; border: 1px solid var(--prop-border);
+  background-color: var(--prop-surface); color: var(--prop-ink);
+  font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
+  gap: 5px; cursor: pointer; white-space: nowrap; transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+#viewProposed .prop-btn:hover,
+#propImportModal .prop-btn:hover { background-color: var(--prop-thead); }
+#viewProposed .prop-btn-primary,
+#propImportModal .prop-btn-primary { background-color: var(--prop-primary); border-color: var(--prop-primary); color: #FFFFFF; }
+#viewProposed .prop-btn-primary:hover,
+#propImportModal .prop-btn-primary:hover { background-color: var(--prop-primary-hover); border-color: var(--prop-primary-hover); }
+#viewProposed .prop-btn-danger,
+#propImportModal .prop-btn-danger { background-color: var(--prop-err-soft); border-color: #FECDD3; color: var(--prop-err-text); }
+#viewProposed .prop-btn-danger:hover,
+#propImportModal .prop-btn-danger:hover { background-color: #FFE4E6; border-color: var(--prop-err); }
+#viewProposed .prop-btn-ghost,
+#propImportModal .prop-btn-ghost { background-color: transparent; border-color: transparent; color: var(--prop-muted); }
+#viewProposed .prop-btn-ghost:hover,
+#propImportModal .prop-btn-ghost:hover { background-color: var(--prop-thead); color: var(--prop-ink); }
+
+/* 主資料表（僅水平分隔線，無垂直粗格線） */
+#viewProposed .prop-table-wrap,
+#propImportModal .prop-table-wrap { background-color: var(--prop-surface); border: 1px solid var(--prop-border); border-radius: 6px; overflow-x: auto; }
+#viewProposed .prop-table,
+#propImportModal .prop-table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--prop-ink); }
+#viewProposed .prop-table thead th,
+#propImportModal .prop-table thead th {
+  background-color: var(--prop-thead); color: var(--prop-muted); font-size: 12px; font-weight: 600;
+  text-align: left; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--prop-border); white-space: nowrap;
+}
+#viewProposed .prop-table tbody td,
+#propImportModal .prop-table tbody td { padding: 9px 10px; border: 0; border-bottom: 1px solid var(--prop-border); vertical-align: middle; }
+#viewProposed .prop-table tbody tr:last-child td,
+#propImportModal .prop-table tbody tr:last-child td { border-bottom: 0; }
+#viewProposed .prop-table tbody tr:hover td { background-color: var(--prop-canvas); }
+#viewProposed .prop-num,
+#propImportModal .prop-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#viewProposed .prop-cell-main { font-weight: 600; color: var(--prop-ink); line-height: 1.35; }
+#viewProposed .prop-cell-sub { font-size: 11px; color: var(--prop-muted); line-height: 1.35; margin-top: 2px; }
+#viewProposed .prop-repeat-name {
+  font-size: 11px; color: #334155; line-height: 1.35; margin-top: 3px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* 狀態膠囊與差額標示（淺底 + 3px 左側色條、4px 圓角） */
+#viewProposed .prop-badge,
+#propImportModal .prop-badge {
+  display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px;
+  font-size: 11px; font-weight: 600; line-height: 1.3; white-space: nowrap;
+  border-left: 3px solid var(--prop-muted); background-color: var(--prop-thead); color: var(--prop-muted);
+}
+#viewProposed .prop-badge-repeat,
+#propImportModal .prop-badge-repeat { background-color: var(--prop-warn-soft); color: var(--prop-warn-text); border-left-color: var(--prop-warn); }
+#viewProposed .prop-badge-approved,
+#propImportModal .prop-badge-approved { background-color: var(--prop-ok-soft); color: var(--prop-ok-text); border-left-color: var(--prop-ok); }
+#viewProposed .prop-badge-unapproved,
+#propImportModal .prop-badge-unapproved { background-color: var(--prop-err-soft); color: var(--prop-err-text); border-left-color: var(--prop-err); }
+#viewProposed .prop-badge-pending,
+#propImportModal .prop-badge-pending { background-color: var(--prop-primary-soft); color: var(--prop-primary-hover); border-left-color: var(--prop-primary); }
+#viewProposed .prop-diff-pos { color: var(--prop-ok-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+#viewProposed .prop-diff-neg { color: var(--prop-err-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+#viewProposed .prop-diff-zero { color: var(--prop-muted); font-variant-numeric: tabular-nums; }
+
+/* 空狀態與匯入預覽彈窗 */
+#viewProposed .prop-empty { padding: 36px 16px; text-align: center; color: var(--prop-muted); font-size: 13px; }
+#propImportModal.prop-modal-backdrop,
+#propImportModal .prop-modal-backdrop {
+  position: fixed; inset: 0; z-index: 60; background-color: rgba(15, 23, 42, 0.45);
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+#propImportModal .prop-modal {
+  width: 100%; max-width: 820px; max-height: 86vh; background-color: var(--prop-surface);
+  color: var(--prop-ink); border: 1px solid var(--prop-border); border-radius: 6px;
+  display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+#propImportModal .prop-modal-head { padding: 12px 16px; border-bottom: 1px solid var(--prop-border); display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700; }
+#propImportModal .prop-modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+#propImportModal .prop-modal-foot { padding: 10px 16px; border-top: 1px solid var(--prop-border); background-color: var(--prop-canvas); display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+#propImportModal .prop-preview-box { background-color: var(--prop-canvas); border: 1px solid var(--prop-border); border-radius: 4px; padding: 10px 12px; font-size: 12px; color: var(--prop-muted); max-height: 300px; overflow: auto; }
+
+/* 複選下拉元件（V2.16.4） */
+#viewProposed .prop-ms-wrap { position: relative; display: inline-block; }
+#viewProposed .prop-ms-btn {
+  height: 34px; padding: 0 10px; border: 1px solid var(--prop-border); border-radius: 4px;
+  background-color: var(--prop-surface); color: var(--prop-ink); font-size: 13px;
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 6px;
+  cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+#viewProposed .prop-ms-btn:hover { background-color: var(--prop-canvas); border-color: #CBD5E1; }
+#viewProposed .prop-ms-btn:focus { border-color: var(--prop-primary); outline: none; }
+#viewProposed .prop-ms-btn.is-filtered {
+  background-color: var(--prop-primary-soft); border-color: var(--prop-primary);
+  color: var(--prop-primary); font-weight: 600;
+}
+#viewProposed .prop-ms-caret { font-size: 10px; line-height: 1; color: var(--prop-muted); flex-shrink: 0; }
+#viewProposed .prop-ms-btn.is-filtered .prop-ms-caret { color: var(--prop-primary); }
+#viewProposed .prop-ms-panel {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 40; min-width: 205px;
+  background-color: var(--prop-surface); border: 1px solid #CBD5E1; border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); padding: 6px;
+}
+#viewProposed .prop-ms-panel[hidden] { display: none; }
+#viewProposed .prop-ms-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 2px 4px 6px; margin-bottom: 4px; border-bottom: 1px solid var(--prop-border);
+}
+#viewProposed .prop-ms-action {
+  background-color: transparent; border: 0; padding: 2px 4px; border-radius: 4px;
+  font-size: 12px; font-weight: 600; color: var(--prop-primary); cursor: pointer;
+}
+#viewProposed .prop-ms-action:hover { background-color: var(--prop-primary-soft); }
+#viewProposed .prop-ms-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+#viewProposed .prop-ms-item {
+  display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 4px;
+  font-size: 12px; color: var(--prop-ink); cursor: pointer; user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+#viewProposed .prop-ms-item:hover { background-color: var(--prop-canvas); }
+#viewProposed .prop-ms-item input[type="checkbox"] { margin: 0; accent-color: var(--prop-primary); cursor: pointer; flex-shrink: 0; }
+
+/* 四子頁籤列（V2.16.4） */
+#viewProposed .prop-subtabs {
+  background-color: var(--prop-surface); border: 1px solid var(--prop-border); border-radius: 6px;
+  padding: 4px 8px 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; overflow-x: auto;
+}
+#viewProposed .prop-subtab-btn {
+  padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--prop-muted);
+  background-color: transparent; border: 0; border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 0 0; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+#viewProposed .prop-subtab-btn:hover { background-color: var(--prop-canvas); color: var(--prop-ink); }
+#viewProposed .prop-subtab-btn.is-active {
+  color: var(--prop-primary); background-color: var(--prop-primary-soft);
+  border-bottom: 2px solid var(--prop-primary); border-radius: 4px 4px 0 0;
+}
+
+/* 統計圖表卡片與口徑切換（V2.16.4） */
+#viewProposed .prop-chart-card {
+  background-color: var(--prop-surface); border: 1px solid var(--prop-border); border-radius: 6px;
+  padding: 14px; display: flex; flex-direction: column; gap: 12px;
+}
+#viewProposed .prop-chart-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+}
+#viewProposed .prop-chart-title { font-size: 14px; font-weight: 700; color: var(--prop-ink); line-height: 1.35; margin: 0; }
+#viewProposed .prop-chart-subtitle { font-size: 12px; color: var(--prop-muted); line-height: 1.4; margin-top: 2px; font-variant-numeric: tabular-nums; }
+#viewProposed .prop-chart-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#viewProposed .prop-metric-switch {
+  display: inline-flex; align-items: center; border: 1px solid var(--prop-border);
+  border-radius: 4px; overflow: hidden; background-color: var(--prop-surface);
+}
+#viewProposed .prop-metric-btn {
+  height: 30px; padding: 0 10px; font-size: 12px; font-weight: 600; color: var(--prop-muted);
+  background-color: var(--prop-surface); border: 0; border-right: 1px solid var(--prop-border);
+  cursor: pointer; white-space: nowrap; transition: background-color 0.14s ease, color 0.14s ease;
+}
+#viewProposed .prop-metric-btn:last-child { border-right: 0; }
+#viewProposed .prop-metric-btn:hover { background-color: var(--prop-canvas); color: var(--prop-ink); }
+#viewProposed .prop-metric-btn.is-active { background-color: var(--prop-primary); color: #FFFFFF; }
+#viewProposed .prop-chart-grid-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+#viewProposed .prop-chart-grid-equal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+#viewProposed .prop-chart-canvas-box {
+  background-color: var(--prop-surface); border: 1px solid var(--prop-border);
+  border-radius: 6px; padding: 10px; overflow: hidden;
+}
+#viewProposed .prop-chart-canvas { display: block; width: 100%; height: auto; }
+#viewProposed .prop-chart-toast { font-size: 12px; font-weight: 600; color: var(--prop-ok-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 雙欄圖表佈局、左側經費分配表與篩選指示（V2.16.6） */
+#viewProposed .prop-dual-layout { display: flex; gap: 12px; align-items: flex-start; }
+#viewProposed .prop-dual-left {
+  width: 360px; flex: 0 0 360px; overflow-x: auto;
+  border: 1px solid var(--prop-border); border-radius: 6px; background: #FFFFFF;
+}
+#viewProposed .prop-dual-left.is-collapsed { display: none; }
+#viewProposed .prop-dual-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#viewProposed .prop-alloc-table { width: 100%; border-collapse: collapse; font-size: 12px; color: var(--prop-ink); }
+#viewProposed .prop-alloc-table thead th {
+  background-color: #0F3D5E; color: #FFFFFF; font-weight: 600;
+  padding: 7px 8px; text-align: left; border: 0; white-space: nowrap;
+}
+#viewProposed .prop-alloc-table tbody td { padding: 6px 8px; border: 0; border-bottom: 1px solid var(--prop-border); vertical-align: middle; }
+#viewProposed .prop-alloc-table tbody tr:last-child td { border-bottom: 0; }
+#viewProposed .prop-alloc-table tbody tr:hover td { background-color: var(--prop-canvas); }
+#viewProposed .prop-alloc-table .prop-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#viewProposed .prop-alloc-table tfoot tr td {
+  background-color: #FFF7ED; color: #9A3412; font-weight: 700;
+  padding: 7px 8px; border: 0; border-top: 1px solid #FDBA74;
+}
+#viewProposed .prop-dual-kpi {
+  font-size: 12px; color: var(--prop-muted); background: var(--prop-canvas);
+  border: 1px solid var(--prop-border); border-radius: 4px;
+  padding: 6px 10px; font-variant-numeric: tabular-nums; line-height: 1.4;
+}
+#viewProposed .prop-filter-tag {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 600;
+  color: #2563EB; background: #EFF6FF; border: 1px solid #BFDBFE;
+  border-radius: 4px; padding: 1px 6px; white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  #viewProposed .prop-branch-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #viewProposed .prop-branch-cell { border-bottom: 1px solid var(--prop-border); }
+  #viewProposed .prop-chart-grid-2,
+  #viewProposed .prop-chart-grid-equal { grid-template-columns: minmax(0, 1fr); }
+  #viewProposed .prop-dual-layout { flex-direction: column; }
+  #viewProposed .prop-dual-left { width: 100%; flex: 1 1 auto; }
+}
+@media (max-width: 640px) {
+  #viewProposed .prop-branch-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

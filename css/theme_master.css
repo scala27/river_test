@@ -1,0 +1,286 @@
+/* 治水雲庫 V2.14 — ⑤ 歷年總庫專屬樣式表（Bloomberg Terminal / Stripe Financial Archive） */
+/* 作用域 100% 鎖定於 #viewHistory，對 ①～④ 主頁籤零影響 */
+
+#viewHistory {
+  --master-pine: #14362B;
+  --master-pine-hover: #1E4D3E;
+  --master-copper: #C85A17;
+  --master-copper-hover: #A84910;
+  --master-canvas: #F7F7F5;
+  --master-surface: #FFFFFF;
+  --master-border: #E2E0D8;
+  --master-border-soft: #EFEDE7;
+  --master-ink: #1A1D1C;
+  --master-muted: #5A615E;
+  --master-zebra: #FAFAF8;
+  --master-hover: #F4F2EC;
+  background-color: var(--master-canvas);
+  color: var(--master-ink);
+  border: 1px solid var(--master-border);
+  border-radius: 4px;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+
+#viewHistory input[type="checkbox"] { accent-color: var(--master-pine); border-radius: 2px; }
+
+/* 1. 財經級極簡底線子分頁（Editorial Underline Tabs） */
+#viewHistory .master-subtabs {
+  display: flex; align-items: center; gap: 4px;
+  border-bottom: 1px solid var(--master-border); padding-bottom: 0; background-color: transparent;
+}
+#viewHistory .master-subtab-btn {
+  background-color: transparent !important; color: var(--master-muted) !important;
+  border: none !important; border-bottom: 2px solid transparent !important; border-radius: 2px 2px 0 0 !important;
+  padding: 6px 12px; margin-bottom: -1px; font-size: 12.5px; font-weight: 600;
+  box-shadow: none !important; transition: color 0.14s ease, border-color 0.14s ease;
+}
+#viewHistory .master-subtab-btn:hover {
+  color: var(--master-pine) !important; background-color: transparent !important;
+  border-bottom-color: var(--master-border) !important;
+}
+#viewHistory .master-subtab-btn.is-active {
+  color: var(--master-pine) !important; font-weight: 700;
+  border-bottom: 2px solid var(--master-copper) !important; background-color: transparent !important;
+}
+
+/* 2. 一體化建築網格篩選區與明細工具列 */
+#viewHistory .master-filter-shell {
+  background-color: var(--master-surface); border: 1px solid var(--master-border);
+  border-radius: 3px 3px 0 0; padding: 8px 10px; margin-bottom: 0; box-shadow: none;
+}
+#viewHistory #globalFilterBar label { color: var(--master-ink); font-weight: 600; }
+#viewHistory #globalFilterBar select,
+#viewHistory #globalFilterBar input {
+  border: 1px solid var(--master-border); border-radius: 3px;
+  background-color: var(--master-surface); color: var(--master-ink); box-shadow: none;
+}
+#viewHistory #globalFilterBar select:focus,
+#viewHistory #globalFilterBar input:focus {
+  border-color: var(--master-copper) !important; outline: none; box-shadow: none !important;
+}
+#viewHistory #globalFilterBar button[onclick="applyFilters()"] {
+  background-color: var(--master-pine) !important; border: 1px solid var(--master-pine) !important;
+  color: #FFFFFF !important; border-radius: 3px !important; box-shadow: none !important;
+}
+#viewHistory #globalFilterBar button[onclick="applyFilters()"]:hover {
+  background-color: var(--master-pine-hover) !important; border-color: var(--master-pine-hover) !important;
+}
+#viewHistory #categoryDropdownWrapper > button,
+#viewHistory #btnToggleMobileFilters {
+  border: 1px solid var(--master-border) !important; border-radius: 3px !important;
+  background-color: var(--master-surface) !important; color: var(--master-ink) !important; box-shadow: none !important;
+}
+#viewHistory #categoryDropdownWrapper > button:hover,
+#viewHistory #btnToggleMobileFilters:hover {
+  border-color: var(--master-copper) !important; color: var(--master-pine) !important;
+  background-color: var(--master-surface) !important;
+}
+#viewHistory #categoryDropdownPanel {
+  border: 1px solid var(--master-pine) !important; border-radius: 3px !important;
+  background-color: var(--master-surface); box-shadow: none !important;
+}
+#viewHistory .master-detail-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px; margin-bottom: 0; background-color: var(--master-canvas);
+  border-left: 1px solid var(--master-border); border-right: 1px solid var(--master-border);
+  border-bottom: 1px solid var(--master-border); color: var(--master-muted);
+}
+#viewHistory #lblDetailSummary { color: var(--master-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+#viewHistory .master-detail-bar button {
+  border-radius: 3px; border: 1px solid var(--master-border);
+  background-color: var(--master-surface); color: var(--master-ink); font-weight: 600;
+  box-shadow: none; transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+#viewHistory .master-detail-bar button:hover {
+  border-color: var(--master-copper); color: var(--master-copper); background-color: var(--master-surface);
+}
+
+/* 3. 主表與雙行緊湊儲存格（#viewHistory #tblDetail） */
+#viewHistory .master-table-wrap {
+  background-color: var(--master-surface); border: 1px solid var(--master-border);
+  border-top: none; border-radius: 0 0 3px 3px; overflow-x: auto; box-shadow: none;
+}
+#viewHistory table thead th {
+  background-color: var(--master-pine) !important; color: #FFFFFF !important;
+  border-top: none !important; border-bottom: 2px solid var(--master-copper) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.12); font-weight: 700; letter-spacing: 0.02em;
+}
+#viewHistory table thead th:last-child { border-right: none; }
+#viewHistory #tblDetail thead th.cursor-pointer:hover,
+#viewHistory #tblDetail thead th[onclick]:hover { background-color: var(--master-pine-hover) !important; }
+#viewHistory #tblDetail thead th .col-resizer {
+  position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize;
+}
+#viewHistory #tblDetail thead th .col-resizer:hover { background-color: var(--master-copper); }
+#viewHistory #tblDetail tbody td {
+  padding: 6px 7px; vertical-align: top; color: var(--master-ink);
+  border-bottom: 1px solid var(--master-border); border-right: 1px solid var(--master-border-soft); line-height: 1.35;
+}
+#viewHistory #tblDetail tbody td:last-child { border-right: none; }
+#viewHistory #tblDetail tbody tr:nth-child(even) { background-color: var(--master-zebra); }
+#viewHistory #tblDetail tbody tr:hover { background-color: var(--master-hover); }
+#viewHistory .master-cell-main {
+  font-size: 13px; font-weight: 700; color: var(--master-ink); line-height: 1.35; word-break: break-word;
+}
+#viewHistory .master-cell-sub {
+  font-size: 11.5px; color: var(--master-muted); line-height: 1.3; margin-top: 1px; word-break: break-word;
+}
+#viewHistory .master-num-cell {
+  font-family: var(--font-num); font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1; text-align: right; white-space: nowrap;
+}
+#viewHistory .master-settle-has { color: var(--master-copper); font-weight: 700; cursor: help; }
+#viewHistory .master-settle-none { color: var(--master-muted); cursor: help; }
+#viewHistory .master-code-toggle {
+  display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; padding: 1px 5px;
+  font-size: 10.5px; font-weight: 600; color: var(--master-pine); background-color: var(--master-canvas);
+  border: 1px solid var(--master-border); border-radius: 2px; cursor: pointer; box-shadow: none;
+}
+#viewHistory .master-code-toggle:hover { border-color: var(--master-copper); color: var(--master-copper); }
+#viewHistory .master-code-list {
+  margin-top: 3px; padding: 4px 6px; background-color: var(--master-canvas);
+  border: 1px solid var(--master-border); border-radius: 2px; font-family: var(--font-num);
+  font-size: 11px; line-height: 1.4; color: var(--master-ink); word-break: break-all;
+}
+#viewHistory .master-concern-pill {
+  display: inline-block; padding: 1px 6px; font-size: 11px; font-weight: 600; line-height: 1.35;
+  background-color: var(--master-canvas); border: 1px solid var(--master-copper);
+  color: var(--master-copper); border-radius: 2px; word-break: break-word;
+}
+
+/* 4. 欄位設定浮動面板（Popover） */
+#viewHistory .master-col-anchor { position: relative; display: inline-flex; align-items: center; }
+#viewHistory .master-col-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+  border-radius: 3px !important; border: 1px solid var(--master-pine) !important;
+  color: var(--master-pine) !important; background-color: var(--master-surface) !important;
+  font-size: 11.5px; font-weight: 700; cursor: pointer; box-shadow: none !important;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+#viewHistory .master-col-btn:hover,
+#viewHistory .master-col-btn[aria-expanded="true"] {
+  background-color: var(--master-pine) !important; color: #FFFFFF !important;
+  border-color: var(--master-pine) !important;
+}
+#viewHistory .master-col-popover {
+  position: absolute; right: 0; top: calc(100% + 4px); width: 272px;
+  background-color: var(--master-surface); border: 1px solid var(--master-pine);
+  border-radius: 4px; box-shadow: 0 4px 12px rgba(20, 54, 43, 0.08);
+  z-index: 50; overflow: hidden; text-align: left;
+}
+#viewHistory .master-col-popover.hidden { display: none; }
+#viewHistory .master-col-popover-hd {
+  display: flex; align-items: center; justify-content: space-between; padding: 7px 10px;
+  background-color: var(--master-pine); color: #FFFFFF; font-size: 12px; font-weight: 700;
+  border-bottom: 2px solid var(--master-copper);
+}
+#viewHistory .master-col-popover-body {
+  max-height: 280px; overflow-y: auto; padding: 2px 0; background-color: var(--master-surface);
+}
+#viewHistory .master-col-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 10px;
+  border-bottom: 1px solid var(--master-border); font-size: 12px; color: var(--master-ink);
+  background-color: var(--master-surface);
+}
+#viewHistory .master-col-item:last-child { border-bottom: none; }
+#viewHistory .master-col-item:hover { background-color: var(--master-canvas); }
+#viewHistory .master-col-item label {
+  display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0;
+  cursor: pointer; color: var(--master-ink);
+}
+#viewHistory .master-col-lock {
+  display: inline-block; padding: 0 4px; font-size: 10px; font-weight: 700;
+  color: var(--master-muted); background-color: var(--master-canvas);
+  border: 1px solid var(--master-border); border-radius: 2px; flex-shrink: 0;
+}
+#viewHistory .master-col-move {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0;
+  border-radius: 2px !important; border: 1px solid var(--master-border) !important;
+  background-color: var(--master-surface) !important; color: var(--master-pine) !important;
+  font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: none !important;
+}
+#viewHistory .master-col-move:hover:not(:disabled) {
+  background-color: var(--master-pine) !important; border-color: var(--master-pine) !important; color: #FFFFFF !important;
+}
+#viewHistory .master-col-move:disabled { opacity: 0.35; cursor: not-allowed; }
+#viewHistory .master-col-popover-ft {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px;
+  background-color: var(--master-canvas); border-top: 1px solid var(--master-border);
+}
+#viewHistory .master-col-reset-btn {
+  padding: 3px 8px; border-radius: 3px !important; border: 1px solid var(--master-border) !important;
+  background-color: var(--master-surface) !important; color: var(--master-pine) !important;
+  font-size: 11.5px; font-weight: 700; cursor: pointer; box-shadow: none !important;
+}
+#viewHistory .master-col-reset-btn:hover {
+  border-color: var(--master-copper) !important; color: var(--master-copper) !important;
+  background-color: var(--master-surface) !important;
+}
+
+/* 5. 子分頁（縣市經費 / 經費結構 / 分署經費）與行動卡片風格統一 */
+#viewHistory #countyTablePanel,
+#viewHistory #branchTablePanel,
+#viewHistory #countyChartPanel,
+#viewHistory #branchChartPanel,
+#viewHistory #chartCountyTrend,
+#viewHistory #chartTrend,
+#viewHistory #chartBranch,
+#viewHistory #mobileDetailCards > div {
+  border: 1px solid var(--master-border) !important; border-radius: 3px !important; box-shadow: none !important;
+}
+#viewHistory #countyTablePanel,
+#viewHistory #branchTablePanel,
+#viewHistory #chartCountyTrend,
+#viewHistory #chartTrend,
+#viewHistory #chartBranch,
+#viewHistory #mobileDetailCards > div { background-color: var(--master-surface) !important; }
+#viewHistory #countyChartPanel,
+#viewHistory #branchChartPanel { background-color: var(--master-canvas) !important; }
+#viewHistory #viewCounty button,
+#viewHistory #viewTrend button,
+#viewHistory #viewBranch button { border-radius: 3px !important; box-shadow: none !important; }
+#viewHistory #viewCounty button[onclick*="downloadChartPng"],
+#viewHistory #viewCounty button[onclick*="resetCountyChartToTotal"],
+#viewHistory #viewTrend button[onclick*="downloadChartPng"],
+#viewHistory #viewBranch button[onclick*="downloadChartPng"],
+#viewHistory #viewBranch button[onclick*="resetBranchChartToTotal"] {
+  background-color: var(--master-pine) !important; border: 1px solid var(--master-pine) !important; color: #FFFFFF !important;
+}
+#viewHistory #viewCounty button[onclick*="downloadChartPng"]:hover,
+#viewHistory #viewCounty button[onclick*="resetCountyChartToTotal"]:hover,
+#viewHistory #viewTrend button[onclick*="downloadChartPng"]:hover,
+#viewHistory #viewBranch button[onclick*="downloadChartPng"]:hover,
+#viewHistory #viewBranch button[onclick*="resetBranchChartToTotal"]:hover {
+  background-color: var(--master-pine-hover) !important; border-color: var(--master-pine-hover) !important;
+}
+#viewHistory #viewCounty button[onclick*="copyChartToClipboard"],
+#viewHistory #viewTrend button[onclick*="copyChartToClipboard"],
+#viewHistory #viewBranch button[onclick*="copyChartToClipboard"] {
+  background-color: var(--master-copper) !important; border: 1px solid var(--master-copper) !important; color: #FFFFFF !important;
+}
+#viewHistory #viewCounty button[onclick*="copyChartToClipboard"]:hover,
+#viewHistory #viewTrend button[onclick*="copyChartToClipboard"]:hover,
+#viewHistory #viewBranch button[onclick*="copyChartToClipboard"]:hover {
+  background-color: var(--master-copper-hover) !important; border-color: var(--master-copper-hover) !important;
+}
+#viewHistory #viewCounty button[onclick*="toggleCountyTablePanel"],
+#viewHistory #viewBranch button[onclick*="toggleBranchTablePanel"] {
+  background-color: var(--master-surface) !important; border: 1px solid var(--master-border) !important; color: var(--master-pine) !important;
+}
+#viewHistory #viewCounty button[onclick*="toggleCountyTablePanel"]:hover,
+#viewHistory #viewBranch button[onclick*="toggleBranchTablePanel"]:hover {
+  border-color: var(--master-copper) !important; color: var(--master-copper) !important;
+}
+#viewHistory #viewTrend .inline-flex {
+  border: 1px solid var(--master-border) !important; border-radius: 3px !important; background-color: var(--master-surface);
+}
+#viewHistory #viewTrend button[id^="btnTrendMode"] { color: var(--master-muted); }
+#viewHistory #viewTrend button[id^="btnTrendMode"][class*="bg-[#ED6D35]"] {
+  background-color: var(--master-pine) !important; color: #FFFFFF !important;
+  border-bottom: 2px solid var(--master-copper) !important;
+}
+#viewHistory #tbodyCounty tr:nth-child(even),
+#viewHistory #tbodyBranch tr:nth-child(even) { background-color: var(--master-zebra); }
+#viewHistory #tbodyCounty tr:hover,
+#viewHistory #tbodyBranch tr:hover { background-color: var(--master-hover); }

@@ -215,4 +215,32 @@
     font-size: 12px; font-weight: 600; white-space: nowrap;
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   }
+
+  /* 8. 年度核定（#viewApproval）複選下拉元件行動適配 */
+  #viewApproval #appFilterMount {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  #viewApproval .appr-ms-wrap,
+  #viewApproval .appr-ms-btn {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  #viewApproval .appr-ms-panel {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-top: 4px;
+    box-shadow: none;
+  }
+
+  #viewApproval .appr-clear-btn {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
 }

@@ -49,19 +49,23 @@ async function saveEditedProject() {
   };
 
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "update_project",
         passcode: pass,
         record
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
+      const idx = (typeof allRecords !== "undefined" ? allRecords : []).findIndex(r => String(r.id).trim() === id);
+      if (idx >= 0) allRecords[idx] = Object.assign({}, allRecords[idx], record);
+      if (typeof applyFilters === "function") applyFilters();
       document.getElementById("modalEdit")?.classList.add("hidden");
+      window.WraIdbCache?.updateCachedSheetData?.("projects_master", allRecords);
       alert(json.message || "歷史案件已更新");
-      if (typeof loadAllData === "function") await loadAllData(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("master");
     } else {
       alert(json.message || "更新失敗");
     }

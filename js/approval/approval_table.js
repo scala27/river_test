@@ -13,42 +13,46 @@ function getApprovalBranchSortRank(rawBranch) {
 
 function getFilteredApprovalRows() {
   const { year, includeCancelled, nature, category, phase, branch, execStatus, pureEngOnly, kw } = getApprovalFilters();
-  return (v2ActiveCases || []).filter(c => {
-    const stage = String(c.lifecycle_stage || "").trim();
-    if (stage === "已結案入庫") return false;
-    if (!includeCancelled && stage === "撤案") return false;
+  const baseRows = (window.WraApprovalFilter && typeof window.WraApprovalFilter.filterRows === "function")
+    ? window.WraApprovalFilter.filterRows(v2ActiveCases || [], includeCancelled, kw, { year, pureEngOnly })
+    : (v2ActiveCases || []).filter(c => {
+        const stage = String(c.lifecycle_stage || "").trim();
+        if (stage === "已結案入庫") return false;
+        if (!includeCancelled && stage === "撤案") return false;
 
-    if (String(c["核定年度"] || "").trim() !== year) return false;
-    if (!v2MatchNatureFilter(c["性質"], nature)) return false;
-    if (category !== "ALL" && v2NormCat(c["類別"]) !== category) return false;
-    if (pureEngOnly && !v2IsPureEngineering(c)) return false;
+        if (String(c["核定年度"] || "").trim() !== year) return false;
+        if (!v2MatchNatureFilter(c["性質"], nature)) return false;
+        if (category !== "ALL" && v2NormCat(c["類別"]) !== category) return false;
+        if (pureEngOnly && !v2IsPureEngineering(c)) return false;
 
-    if (phase !== "ALL") {
-      const phaseVal = String(c["核定梯次"] || "先期").trim();
-      if (phase === "增辦") {
-        if (phaseVal !== "增辦" && phaseVal !== "期中") return false;
-      } else if (phaseVal !== phase) {
-        return false;
-      }
-    }
+        if (phase !== "ALL") {
+          const phaseVal = String(c["核定梯次"] || "先期").trim();
+          if (phase === "增辦") {
+            if (phaseVal !== "增辦" && phaseVal !== "期中") return false;
+          } else if (phaseVal !== phase) {
+            return false;
+          }
+        }
 
-    if (branch !== "ALL" && v2NormBranch(c["分署"]) !== branch) return false;
+        if (branch !== "ALL" && v2NormBranch(c["分署"]) !== branch) return false;
 
-    if (execStatus !== "ALL") {
-      const st = resolveCaseExecutionStatus(c).code;
-      if (execStatus === "已決算") {
-        if (st !== "已決算" && st !== "已結案") return false;
-      } else if (st !== execStatus) {
-        return false;
-      }
-    }
+        if (execStatus !== "ALL") {
+          const st = resolveCaseExecutionStatus(c).code;
+          if (execStatus === "已決算") {
+            if (st !== "已決算" && st !== "已結案") return false;
+          } else if (st !== execStatus) {
+            return false;
+          }
+        }
 
-    if (kw) {
-      const hay = `${c.case_uid} ${c["案件名稱"]} ${c["工程編號"]} ${c["前次工程編號"] || ""} ${c["縣市"]} ${c["鄉鎮"] || ""} ${c["水系"]} ${c["溪別"] || ""} ${c["地方關切"]}`.toLowerCase();
-      if (!hay.includes(kw)) return false;
-    }
-    return true;
-  }).sort((a, b) => {
+        if (kw) {
+          const hay = `${c.case_uid} ${c["案件名稱"]} ${c["工程編號"]} ${c["前次工程編號"] || ""} ${c["縣市"]} ${c["鄉鎮"] || ""} ${c["水系"]} ${c["溪別"] || ""} ${c["地方關切"]}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+  return [...baseRows].sort((a, b) => {
     const catA = V2_APPROVAL_CATEGORY_SORT_ORDER[v2NormCat(a["類別"])] || 99;
     const catB = V2_APPROVAL_CATEGORY_SORT_ORDER[v2NormCat(b["類別"])] || 99;
     if (catA !== catB) return catA - catB;
@@ -212,8 +216,9 @@ function renderApprovalBodyCell(colKey, c, ctx) {
 function renderApprovalTableBody() {
   const tbody = document.getElementById("tbodyApproval");
   if (!tbody) return;
-  const { year } = getApprovalFilters();
-  updateApprovalSummaryCards(year);
+  const filters = getApprovalFilters();
+  const rows = getFilteredApprovalRows();
+  updateApprovalSummaryCards(filters.year, rows);
 
   const isAdmin = canEditApproval();
   const cols = getApprovalVisibleColumns(isAdmin);
@@ -222,7 +227,6 @@ function renderApprovalTableBody() {
     thead.innerHTML = `<tr>${cols.map(col => renderApprovalHeaderCell(col)).join("")}</tr>`;
   }
 
-  const rows = getFilteredApprovalRows();
   const colSpan = Math.max(cols.length, 1);
 
   if (!rows.length) {

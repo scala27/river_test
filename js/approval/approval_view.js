@@ -7,7 +7,7 @@ function getApprovalFilters() {
     year: latestYr,
     includeCancelled: Boolean(document.getElementById("chkAppIncludeCancelled")?.checked),
     nature: document.getElementById("selAppNature")?.value || "ALL",
-    category: document.getElementById("selAppCategory")?.value || "ALL",
+    category: window.WraApprovalFilter?.getSingleActiveCategory?.() || document.getElementById("selAppCategory")?.value || "ALL",
     phase: document.getElementById("selAppPhase")?.value || "ALL",
     branch: document.getElementById("selAppBranch")?.value || "ALL",
     execStatus: document.getElementById("selAppExecStatus")?.value || "ALL",
@@ -16,7 +16,25 @@ function getApprovalFilters() {
   };
 }
 
+function onApprovalIncludeCancelledChange(checked) {
+  window.WraApprovalFilter?.syncIncludeWithdrawn?.(Boolean(checked));
+  renderApprovalTableBody();
+}
+
+function onApprovalKeywordInput(val) {
+  window.WraApprovalFilter?.syncClearButton?.(val);
+  renderApprovalTableBody();
+}
+
 function toggleApprovalCategoryFilter(cat) {
+  const wf = window.WraApprovalFilter;
+  if (wf && typeof wf.toggleCategory === "function") {
+    const wasSame = wf.getSingleActiveCategory?.() === cat;
+    wf.toggleCategory(cat);
+    if (!wasSame) v2AppPureEngOnly = false;
+    renderApprovalTableBody();
+    return;
+  }
   const sel = document.getElementById("selAppCategory");
   if (!sel) return;
   if (sel.value === cat) {
@@ -39,8 +57,12 @@ function onApprovalCategorySelectChange() {
 function toggleApprovalPureEngFilter() {
   v2AppPureEngOnly = !v2AppPureEngOnly;
   if (v2AppPureEngOnly) {
-    const sel = document.getElementById("selAppCategory");
-    if (sel) sel.value = "ALL";
+    if (window.WraApprovalFilter && typeof window.WraApprovalFilter.clearCategory === "function") {
+      window.WraApprovalFilter.clearCategory();
+    } else {
+      const sel = document.getElementById("selAppCategory");
+      if (sel) sel.value = "ALL";
+    }
   }
   renderApprovalTableBody();
 }
@@ -57,31 +79,35 @@ function openApprovalColumnConfig() {
   }
 }
 
-function updateApprovalSummaryCards(selectedYear) {
+function updateApprovalSummaryCards(selectedYear, filteredRows) {
   const targetYr = (selectedYear && selectedYear !== "ALL") ? String(selectedYear) : getLatestApprovedYear();
-  const baseList = (v2ActiveCases || []).filter(c =>
-    c.lifecycle_stage !== "撤案" &&
-    c.lifecycle_stage !== "已結案入庫" &&
-    String(c["核定年度"] || "").trim() === targetYr
-  );
-  const pureStats = typeof getYearPureEngStats === "function"
-    ? getYearPureEngStats(targetYr)
-    : (() => {
-        const list = baseList.filter(v2IsPureEngineering);
-        const active = list.filter(c => String(c.lifecycle_stage || "").trim() !== "已結案").length;
-        const closed = list.filter(c => String(c.lifecycle_stage || "").trim() === "已結案").length;
-        const zengban = list.filter(c => {
-          const p = String(c?.["核定梯次"] || "先期").trim() || "先期";
-          return p === "增辦" || p === "期中";
-        }).length;
-        return {
-          totalCount: list.length,
-          activeCount: active,
-          closedCount: closed,
-          xianqiCount: list.length - zengban,
-          zengbanCount: zengban
-        };
-      })();
+  const useFiltered = Array.isArray(filteredRows);
+  const baseList = useFiltered
+    ? filteredRows
+    : (v2ActiveCases || []).filter(c =>
+        c.lifecycle_stage !== "撤案" &&
+        c.lifecycle_stage !== "已結案入庫" &&
+        String(c["核定年度"] || "").trim() === targetYr
+      );
+  const computePureStats = (rows) => {
+    const list = rows.filter(v2IsPureEngineering);
+    const active = list.filter(c => String(c.lifecycle_stage || "").trim() !== "已結案").length;
+    const closed = list.filter(c => String(c.lifecycle_stage || "").trim() === "已結案").length;
+    const zengban = list.filter(c => {
+      const p = String(c?.["核定梯次"] || "先期").trim() || "先期";
+      return p === "增辦" || p === "期中";
+    }).length;
+    return {
+      totalCount: list.length,
+      activeCount: active,
+      closedCount: closed,
+      xianqiCount: list.length - zengban,
+      zengbanCount: zengban
+    };
+  };
+  const pureStats = useFiltered
+    ? computePureStats(baseList)
+    : (typeof getYearPureEngStats === "function" ? getYearPureEngStats(targetYr) : computePureStats(baseList));
   const totalBudgetYi = baseList.reduce((acc, c) => acc + (parseFloat(c["核定經費_千元"]) || 0), 0) / 100000;
 
   const titleEl = document.getElementById("lblAppCardTotalTitle");
@@ -119,7 +145,7 @@ function updateApprovalSummaryCards(selectedYear) {
       catStats[cat].budgetThousand += (parseFloat(c["核定經費_千元"]) || 0);
     });
 
-    const activeCat = document.getElementById("selAppCategory")?.value || "ALL";
+    const activeCat = window.WraApprovalFilter?.getSingleActiveCategory?.() || document.getElementById("selAppCategory")?.value || "ALL";
     catGrid.innerHTML = catList.map(cat => {
       const st = catStats[cat] || { count: 0, budgetThousand: 0 };
       const yi = st.budgetThousand / 100000;
@@ -143,8 +169,6 @@ function renderApprovalView() {
   const prev = getApprovalFilters();
   const prevRawKw = document.getElementById("txtAppKeyword")?.value || "";
   const isAdmin = canEditApproval();
-  const catList = v2GetCategoriesList();
-  const natureList = v2GetCurrentNaturesList();
 
   container.innerHTML = `
     <!-- 2:6:2 三欄資訊卡（固定鎖定最新核定年度，預設隱藏） -->
@@ -183,33 +207,8 @@ function renderApprovalView() {
     <!-- 篩選與操作列 -->
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
       <div class="flex flex-wrap items-center gap-2">
-        <select id="selAppNature" onchange="renderApprovalTableBody()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557]">
-          <option value="ALL">全部性質</option>
-          ${natureList.map(nat => `<option value="${escapeHtmlAttr(nat)}">${escapeHtmlAttr(nat)}</option>`).join("")}
-        </select>
-        <select id="selAppCategory" onchange="onApprovalCategorySelectChange()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557]">
-          <option value="ALL">全部類別</option>
-          ${catList.map(cat => `<option value="${escapeHtmlAttr(cat)}">${escapeHtmlAttr(cat)}</option>`).join("")}
-        </select>
-        <select id="selAppExecStatus" onchange="renderApprovalTableBody()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557]">
-          <option value="ALL">全部執行狀態</option>
-          <option value="未發包">未發包 / 待執行</option>
-          <option value="招標中">招標中</option>
-          <option value="決標待開工">決標待開工</option>
-          <option value="施工中">施工中</option>
-          <option value="已完工">已完工</option>
-          <option value="已決算">已決算 / 已結案</option>
-        </select>
-        <select id="selAppPhase" onchange="renderApprovalTableBody()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557]">
-          <option value="ALL">全部階段</option>
-          <option value="先期">先期</option>
-          <option value="增辦">增辦</option>
-        </select>
-        <select id="selAppBranch" onchange="renderApprovalTableBody()" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white text-[#1D3557]">
-          <option value="ALL">全部分署</option>
-          ${V2_BRANCH_KEYS.map(b => `<option value="${b}">${v2DisplayBranch(b)}</option>`).join("")}
-        </select>
-        <input id="txtAppKeyword" type="text" oninput="renderApprovalTableBody()" placeholder="案名 / 編號 / 縣市 / 溪別" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white w-44" />
+        <div id="appFilterMount"></div>
+        <input id="txtAppKeyword" type="text" oninput="onApprovalKeywordInput(this.value)" placeholder="案名 / 編號 / 縣市 / 溪別" class="border border-[#1D3557]/20 rounded px-2 py-1 bg-white w-44" />
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -228,7 +227,7 @@ function renderApprovalView() {
         <span>顯示統計卡片</span>
       </label>
       <label class="inline-flex items-center gap-1 text-[11px] text-[#1D3557]/75 cursor-pointer select-none">
-        <input id="chkAppIncludeCancelled" type="checkbox" onchange="renderApprovalTableBody()" class="rounded border-[#1D3557]/30 accent-[#ED6D35]" />
+        <input id="chkAppIncludeCancelled" type="checkbox" onchange="onApprovalIncludeCancelledChange(this.checked)" class="rounded border-[#1D3557]/30 accent-[#ED6D35]" />
         <span>含撤案</span>
       </label>
       <span class="text-[11px] text-[#1D3557]/55">單位：千元</span>
@@ -248,15 +247,17 @@ function renderApprovalView() {
     </div>
   `;
 
-  const selNatureEl = document.getElementById("selAppNature");
-  if (selNatureEl) selNatureEl.value = (prev.nature === "ALL" || natureList.includes(prev.nature)) ? prev.nature : "ALL";
-  if (document.getElementById("selAppCategory")) document.getElementById("selAppCategory").value = prev.category;
-  if (document.getElementById("selAppExecStatus")) document.getElementById("selAppExecStatus").value = prev.execStatus;
-  if (document.getElementById("selAppPhase")) document.getElementById("selAppPhase").value = prev.phase;
-  if (document.getElementById("selAppBranch")) document.getElementById("selAppBranch").value = prev.branch;
   if (document.getElementById("chkAppShowKpi")) document.getElementById("chkAppShowKpi").checked = v2AppShowKpiCards;
   if (document.getElementById("chkAppIncludeCancelled")) document.getElementById("chkAppIncludeCancelled").checked = prev.includeCancelled;
   if (document.getElementById("txtAppKeyword")) document.getElementById("txtAppKeyword").value = prevRawKw || prev.kw;
+
+  if (window.WraApprovalFilter && typeof window.WraApprovalFilter.mount === "function") {
+    window.WraApprovalFilter.mount(document.getElementById("appFilterMount"), {
+      includeWithdrawn: prev.includeCancelled,
+      getKeyword: () => document.getElementById("txtAppKeyword")?.value || "",
+      onChange: () => renderApprovalTableBody()
+    });
+  }
 
   renderApprovalTableBody();
 }

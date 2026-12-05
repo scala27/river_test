@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1D3557" />
+  <meta name="theme-color" content="#0F3D5E" />
+  <link rel="manifest" href="manifest.json" />
   <title>治水雲庫 V2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,10 +15,12 @@
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/theme_tabs.css" />
+  <link rel="stylesheet" href="css/theme_master.css" />
   <link rel="stylesheet" href="css/theme_budget.css" />
+  <link rel="stylesheet" href="css/theme_proposed.css" />
+  <link rel="stylesheet" href="css/mobile_responsive.css" />
 </head>
 <body data-active-tab="approval" class="min-h-screen flex flex-col bg-[#1D3557]">
-  <!-- 頂部導覽列（普魯士藍 #1D3557） -->
   <header class="bg-[#1D3557] text-white px-4 md:px-5 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 md:gap-3">
     <div class="flex items-center gap-2.5 md:gap-3 min-w-0">
       <svg class="w-8 h-8 md:w-10 md:h-10 shrink-0 text-white" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -86,11 +89,12 @@
         <div id="kpiCountySub" class="text-[11px] text-[#1D3557]/80 mt-1 leading-tight"></div>
       </div>
     </section>
-    <!-- 主工作區容器（卵殼暖米白 #F7F5F0） -->
     <section class="bg-[#F7F5F0] rounded-lg shadow-md border border-white/15 p-2.5 md:p-3.5">
-      <!-- 頂部 5 大主導覽分段頁籤列 -->
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1D3557]/15 pb-2.5 mb-3">
-        <nav class="inline-flex items-center bg-[#FAF3E0] p-1 rounded-lg border border-[#1D3557]/12 overflow-x-auto max-w-full" aria-label="主功能切換">
+        <nav class="v2-main-nav inline-flex items-center bg-[#FAF3E0] p-1 rounded-lg border border-[#1D3557]/12 overflow-x-auto max-w-full" aria-label="主功能切換">
+          <button id="mainTabProposed" data-tab-key="proposed" data-view="proposed" onclick="switchMainTab('proposed')" class="tab-nav-btn px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-[#1D3557]/75 hover:text-[#1D3557] whitespace-nowrap transition flex items-center gap-1.5">
+            <span>會前提報</span><span class="nav-tab-badge px-1.5 py-0.2 rounded-full text-[10px] bg-[#1D3557]/12 text-[#1D3557] font-mono" id="navBadgeProposed">0</span>
+          </button>
           <button id="mainTabApproval" data-tab-key="approval" onclick="switchMainTab('approval')" class="tab-nav-btn is-tab-active px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold bg-[#1D3557] text-white shadow-xs whitespace-nowrap transition flex items-center gap-1.5">
             <span>年度核定</span>
             <span id="navBadgeApproved" class="is-tab-badge-active px-1.5 py-0.2 rounded-full text-[10px] bg-[#ED6D35] text-white font-mono">0</span>
@@ -112,6 +116,7 @@
           </button>
         </nav>
       </div>
+      <div id="viewProposed" class="tab-view-panel hidden" data-tab-key="proposed"></div>
       <!-- 主頁籤 1：年度核定案件（由 js/approval/ 模組群渲染） -->
       <div id="viewApproval" class="tab-view-panel" data-tab-key="approval"></div>
       <!-- 主頁籤 2：工程進度管考（由 js/progress/ 模組群渲染） -->
@@ -123,13 +128,13 @@
       <!-- 主頁籤 5：歷年工程資料庫 -->
       <div id="viewHistory" class="tab-view-panel hidden" data-tab-key="history">
         <div class="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#1D3557]/15 pb-2.5 mb-2.5">
-          <div class="flex items-center gap-1.5 shrink-0 w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0">
-            <button id="tabBtnDetail" onclick="switchHistorySubTab('detail')" class="px-3 py-1 rounded text-xs font-bold bg-[#004E89] text-white whitespace-nowrap transition">案件明細</button>
-            <button id="tabBtnCounty" onclick="switchHistorySubTab('county')" class="px-3 py-1 rounded text-xs font-bold bg-white text-[#1D3557] border border-[#1D3557]/15 hover:bg-[#FAF3E0] whitespace-nowrap transition">縣市經費</button>
-            <button id="tabBtnTrend" onclick="switchHistorySubTab('trend')" class="px-3 py-1 rounded text-xs font-bold bg-white text-[#1D3557] border border-[#1D3557]/15 hover:bg-[#FAF3E0] whitespace-nowrap transition">經費結構</button>
-            <button id="tabBtnBranch" onclick="switchHistorySubTab('branch')" class="px-3 py-1 rounded text-xs font-bold bg-white text-[#1D3557] border border-[#1D3557]/15 hover:bg-[#FAF3E0] whitespace-nowrap transition">分署經費</button>
+          <div class="master-subtabs flex items-center gap-1.5 shrink-0 w-full md:w-auto overflow-x-auto pb-0.5 md:pb-0">
+            <button id="tabBtnDetail" onclick="switchHistorySubTab('detail')" class="master-subtab-btn is-active px-3 py-1 rounded text-xs font-bold bg-[#004E89] text-white whitespace-nowrap transition">案件明細</button>
+            <button id="tabBtnCounty" onclick="switchHistorySubTab('county')" class="master-subtab-btn px-3 py-1 rounded text-xs font-bold bg-white text-[#1D3557] border border-[#1D3557]/15 hover:bg-[#FAF3E0] whitespace-nowrap transition">縣市經費</button>
+            <button id="tabBtnTrend" onclick="switchHistorySubTab('trend')" class="master-subtab-btn px-3 py-1 rounded text-xs font-bold bg-white text-[#1D3557] border border-[#1D3557]/15 hover:bg-[#FAF3E0] whitespace-nowrap transition">經費結構</button>
+            <button id="tabBtnBranch" onclick="switchHistorySubTab('branch')" class="master-subtab-btn px-3 py-1 rounded text-xs font-bold bg-white text-[#1D3557] border border-[#1D3557]/15 hover:bg-[#FAF3E0] whitespace-nowrap transition">分署經費</button>
           </div>
-          <div id="globalFilterBar" class="w-full md:w-auto grid grid-cols-1 md:grid-cols-[auto_auto_auto_auto] gap-x-3 gap-y-2 md:gap-y-1.5 items-center text-xs">
+          <div id="globalFilterBar" class="master-filter-shell w-full md:w-auto grid grid-cols-1 md:grid-cols-[auto_auto_auto_auto] gap-x-3 gap-y-2 md:gap-y-1.5 items-center text-xs">
             <div class="flex items-center gap-1 order-2 md:order-1">
               <label class="font-bold text-[#1D3557] w-12 text-right shrink-0">年度：</label>
               <div class="flex items-center gap-1 flex-1 md:flex-none md:w-[156px]">
@@ -189,7 +194,7 @@
         </div>
         <!-- 子頁籤 1：案件明細 -->
         <div id="viewDetail">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <div class="master-detail-bar flex flex-wrap items-center justify-between gap-2 mb-1.5">
             <div class="flex flex-wrap items-center gap-2 text-[11px] text-[#1D3557]/75">
               <span id="lblDetailSummary">載入中...</span>
               <span id="detailAuditLinks" class="inline-flex items-center gap-1.5"></span>
@@ -200,36 +205,19 @@
                 <span>僅顯示地方關切</span>
               </label>
               <button type="button" id="btnHistoryToggleKpi" onclick="toggleKpiSection()" class="px-2 py-0.5 rounded bg-white hover:bg-[#FAF3E0] text-[#1D3557] border border-[#1D3557]/20 font-bold transition"><span id="menuToggleKpiLabel">顯示統計卡片</span></button>
-              <button type="button" id="btnHistoryExportExcel" onclick="exportCurrentExcel()" class="px-2 py-0.5 rounded bg-white hover:bg-[#FAF3E0] text-[#004E89] border border-[#004E89]/30 font-bold transition">匯出查詢明細</button>
-              <button type="button" onclick="resetDetailColumnWidths()" class="hidden md:inline text-[#004E89] hover:text-[#ED6D35] underline underline-offset-2">重設欄寬</button>
+              <button type="button" id="btnHistoryExportExcel" onclick="window.WraMasterV14 && WraMasterV14.exportMasterExcel ? WraMasterV14.exportMasterExcel(filteredRecords) : exportCurrentExcel()" class="px-2 py-0.5 rounded bg-white hover:bg-[#FAF3E0] text-[#004E89] border border-[#004E89]/30 font-bold transition">匯出查詢明細</button>
+              <div class="master-col-anchor relative hidden md:inline-block">
+                <button type="button" id="btnMasterColConfig" onclick="window.WraMasterV14 && WraMasterV14.toggleColumnPopover(event)" class="master-col-btn">欄位設定 ⚙</button>
+                <div id="masterColPopover" class="master-col-popover hidden" role="dialog" aria-label="欄位設定"></div>
+              </div>
               <span class="text-[#1D3557]/55">單位：千元</span>
             </div>
           </div>
           <div id="mobileDetailCards" class="md:hidden space-y-2.5"></div>
-          <div class="hidden md:block overflow-x-auto bg-white border border-[#1D3557]/15 rounded">
+          <div class="master-table-wrap hidden md:block overflow-x-auto bg-white border border-[#1D3557]/15 rounded">
             <table id="tblDetail" class="table-fixed w-full text-left border-collapse text-xs">
-              <colgroup id="detailColGroup">
-                <col data-col-key="year" style="width: 48px;" /><col data-col-key="appendix" style="width: 82px;" /><col data-col-key="category" style="width: 78px;" /><col data-col-key="branch" style="width: 50px;" />
-                <col data-col-key="county" style="width: 76px;" /><col data-col-key="water" style="width: 84px;" /><col data-col-key="name" style="width: 300px;" /><col data-col-key="approved" style="width: 90px;" />
-                <col data-col-key="usable" style="width: 90px;" /><col data-col-key="code" style="width: 150px;" /><col data-col-key="remark" style="width: 130px;" /><col data-col-key="concern" style="width: 112px;" /><col id="colActionWidth" data-col-key="action" style="width: 0px;" />
-              </colgroup>
-              <thead class="sticky top-0 z-20 select-none">
-                <tr>
-                  <th data-col-key="year" class="relative px-1.5 py-2 text-center cursor-pointer" onclick="sortDetailTable('年度')">年度<span class="col-resizer" data-col-key="year"></span></th>
-                  <th data-col-key="appendix" class="relative px-1.5 py-2 text-center">性質<span class="col-resizer" data-col-key="appendix"></span></th>
-                  <th data-col-key="category" class="relative px-1.5 py-2 text-center cursor-pointer" onclick="sortDetailTable('類別')">類別<span class="col-resizer" data-col-key="category"></span></th>
-                  <th data-col-key="branch" class="relative px-1.5 py-2 text-center cursor-pointer" onclick="sortDetailTable('分署')">分署<span class="col-resizer" data-col-key="branch"></span></th>
-                  <th data-col-key="county" class="relative px-1.5 py-2 text-center cursor-pointer" onclick="sortDetailTable('縣市')">縣市<span class="col-resizer" data-col-key="county"></span></th>
-                  <th data-col-key="water" class="relative px-1.5 py-2 text-center">水系<span class="col-resizer" data-col-key="water"></span></th>
-                  <th data-col-key="name" class="relative px-2 py-2 text-center">案件名稱<span class="col-resizer" data-col-key="name"></span></th>
-                  <th data-col-key="approved" class="relative px-1.5 py-2 text-center cursor-pointer" onclick="sortDetailTable('核定經費_千元')">核定經費<span class="col-resizer" data-col-key="approved"></span></th>
-                  <th data-col-key="usable" class="relative px-1.5 py-2 text-center cursor-pointer" onclick="sortDetailTable('可支用經費_千元')">可支用經費<span class="col-resizer" data-col-key="usable"></span></th>
-                  <th data-col-key="code" class="relative px-1.5 py-2 text-center">工程編號<span class="col-resizer" data-col-key="code"></span></th>
-                  <th data-col-key="remark" class="relative px-1.5 py-2 text-center">備註資訊<span class="col-resizer" data-col-key="remark"></span></th>
-                  <th data-col-key="concern" class="relative px-1.5 py-2 text-center cursor-pointer" onclick="sortDetailTable('地方關切')">地方關切<span class="col-resizer" data-col-key="concern"></span></th>
-                  <th id="thActionCol" data-col-key="action" class="px-1.5 py-2 text-center hidden">操作</th>
-                </tr>
-              </thead>
+              <colgroup id="detailColGroup"></colgroup>
+              <thead id="theadDetail" class="sticky top-0 z-20 select-none"></thead>
               <tbody id="tbodyDetail" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
@@ -309,6 +297,7 @@
   <!-- 模組化腳本（依相依順序載入；靜態彈窗優先同步掛載至 body） -->
   <script src="js/v2_static_modals.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/core/idb_cache.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/admin_excel.js"></script>
   <script src="js/mobile_view.js"></script>
@@ -325,7 +314,10 @@
   <script src="js/progress/progress_view.js"></script>
   <script src="js/progress/progress_modal.js"></script>
   <script src="js/progress/progress_notify.js"></script>
-  <script src="js/v2_ecology.js"></script>
+  <script src="js/ecology/ecology_core.js"></script>
+  <script src="js/ecology/ecology_view.js"></script>
+  <script src="js/ecology/ecology_editor.js"></script>
+  <script src="js/ecology/ecology_import.js"></script>
   <script src="js/v2_ecology_charts.js"></script>
   <script src="js/budget/budget_core.js"></script>
   <script src="js/budget/budget_filters.js"></script>
@@ -338,7 +330,19 @@
   <script src="js/budget/budget_drawer.js"></script>
   <script src="js/budget/budget_workbench.js"></script>
   <script src="js/budget/budget_workbench_detail.js"></script>
+  <script src="js/master/master_budget_link.js"></script>
+  <script src="js/master/master_columns.js"></script>
+  <script src="js/master/master_table.js"></script>
   <script src="js/v2_app.js"></script>
   <script src="js/tab_theme.js"></script>
+  <script src="js/proposed/proposed_core.js"></script>
+  <script src="js/proposed/proposed_excel.js"></script>
+  <script src="js/proposed/proposed_compare.js"></script>
+  <script src="js/proposed/proposed_filter.js"></script>
+  <script src="js/proposed/proposed_chart_canvas.js"></script>
+  <script src="js/proposed/proposed_charts.js"></script>
+  <script src="js/proposed/proposed_view.js"></script>
+  <script src="js/mobile/mobile_line_copy.js"></script>
+  <script src="js/mobile/mobile_helper.js"></script>
 </body>
 </html>

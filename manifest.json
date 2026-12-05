@@ -1,38 +1,18 @@
 {
-  "id": "./",
-  "name": "治水雲庫",
+  "name": "治水雲庫 V2",
   "short_name": "治水雲庫",
-  "description": "歷年水利先期檢討防洪工程案件與經費查詢系統",
+  "description": "水利署治水雲庫 V2 案件提報、核定、進度與經費行動檢視平台",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#1a365d",
-  "orientation": "any",
+  "background_color": "#0F3D5E",
+  "theme_color": "#0F3D5E",
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "src": "assets/icon-192.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }

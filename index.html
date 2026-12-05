@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="css/theme_master.css" />
   <link rel="stylesheet" href="css/theme_budget.css" />
   <link rel="stylesheet" href="css/theme_proposed.css" />
+  <link rel="stylesheet" href="css/theme_approval_filter.css" />
   <link rel="stylesheet" href="css/mobile_responsive.css" />
 </head>
 <body data-active-tab="approval" class="min-h-screen flex flex-col bg-[#1D3557]">
@@ -117,7 +118,6 @@
         </nav>
       </div>
       <div id="viewProposed" class="tab-view-panel hidden" data-tab-key="proposed"></div>
-      <!-- 主頁籤 1：年度核定案件（由 js/approval/ 模組群渲染） -->
       <div id="viewApproval" class="tab-view-panel" data-tab-key="approval"></div>
       <!-- 主頁籤 2：工程進度管考（由 js/progress/ 模組群渲染） -->
       <div id="viewProgress" class="tab-view-panel hidden" data-tab-key="progress"></div>
@@ -294,7 +294,6 @@
       </div>
     </section>
   </main>
-  <!-- 模組化腳本（依相依順序載入；靜態彈窗優先同步掛載至 body） -->
   <script src="js/v2_static_modals.js"></script>
   <script src="js/config.js"></script>
   <script src="js/core/idb_cache.js"></script>
@@ -304,6 +303,7 @@
   <script src="js/v2_approval_columns.js"></script>
   <script src="js/approval/approval_core.js"></script>
   <script src="js/approval/approval_auth.js"></script>
+  <script src="js/approval/approval_filter.js"></script>
   <script src="js/approval/approval_view.js"></script>
   <script src="js/approval/approval_table.js"></script>
   <script src="js/approval/approval_import.js"></script>

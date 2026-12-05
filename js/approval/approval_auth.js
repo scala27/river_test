@@ -63,12 +63,14 @@ async function submitV2Login() {
   if (btn) { btn.disabled = true; btn.textContent = "驗證中..."; }
 
   try {
-    const res = await fetch(GAS_API_URL, {
+    const fetcher = typeof fetchGasWithRetry === "function" ? fetchGasWithRetry : fetch;
+    const res = await fetcher(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({ action: "verify_login", role, branch, passcode })
     });
     const json = await res.json();
     if (json.status === "success") {
+      if (window.WraIdbCache?.clearAuthCache) await window.WraIdbCache.clearAuthCache();
       v2AuthState = {
         role: json.role || role,
         passcode,
@@ -113,6 +115,7 @@ function submitBranchLogin() {
 }
 
 function logoutV2Role() {
+  if (window.WraIdbCache?.clearAuthCache) window.WraIdbCache.clearAuthCache();
   v2AuthState = { role: "guest", passcode: "", branch: "", label: "檢視模式" };
   adminPasscode = "";
   branchSession = { branch: "", passcode: "" };
@@ -182,17 +185,60 @@ function syncV2AuthUI() {
   }
 }
 
-async function loadV2LifecycleData(forceNotify) {
+async function loadV2LifecycleData(forceNotify, prefetchedVersions) {
   ensureV2ApprovalModals();
   const container = document.getElementById("viewApproval");
   if (container && !v2LifecycleLoaded) {
     container.innerHTML = `<div class="py-10 text-center text-xs text-[#1D3557]/60">載入中...</div>`;
   }
   try {
-    const res = await fetch(`${GAS_API_URL}?type=lifecycle`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    if (json.status !== "success") throw new Error(json.message || "讀取失敗");
+    const idb = window.WraIdbCache;
+    const authMode = idb ? idb.getAuthMode() : "guest";
+    const versions = (!forceNotify && prefetchedVersions !== undefined)
+      ? prefetchedVersions
+      : (!forceNotify && idb ? await idb.fetchRemoteVersions() : null);
+    const metaVer = idb ? idb.buildLifecycleCompositeVersion(versions) : "";
+    let json = null;
+
+    if (!forceNotify && idb && metaVer) {
+      const [cAppr, cProg, cEntries, cBud, cEco, cMeta] = await Promise.all([
+        idb.getCachedSheet(authMode, "cases_approved", versions.cases_approved),
+        idb.getCachedSheet(authMode, "cases_progress", versions.cases_progress),
+        idb.getCachedSheet(authMode, "budget_entries", versions.budget_entries),
+        idb.getCachedSheet(authMode, "cases_budget", versions.cases_budget),
+        idb.getCachedSheet(authMode, "ecological_cases", versions.ecological_cases),
+        idb.getCachedSheet(authMode, "lifecycle_meta", metaVer)
+      ]);
+      if (cAppr && cProg && cEntries && cBud && cEco && cMeta) {
+        json = Object.assign({ status: "success" }, cMeta, {
+          active: cAppr, progress: cProg, budgetEntries: cEntries, budget: cBud, ecologicalCases: cEco
+        });
+      }
+    }
+
+    if (!json) {
+      const fetcher = typeof fetchGasWithRetry === "function" ? fetchGasWithRetry : fetch;
+      const res = await fetcher(`${GAS_API_URL}?type=lifecycle`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      json = await res.json();
+      if (json.status !== "success") throw new Error(json.message || "讀取失敗");
+      const vMap = versions || json.versions || {};
+      const saveMetaVer = idb ? idb.buildLifecycleCompositeVersion(vMap) : "";
+      if (idb && saveMetaVer) {
+        const metaObj = {
+          currentMonth: json.currentMonth || "", branchContacts: json.branchContacts || [],
+          progressSignoffs: json.progressSignoffs || [], progressSettings: json.progressSettings || {},
+          budgetPlanned: json.budgetPlanned || [], budgetCrossYear: json.budgetCrossYear || [],
+          budgetAuditLogs: json.budgetAuditLogs || []
+        };
+        idb.setCachedSheet(authMode, "cases_approved", vMap.cases_approved, json.active || json.approved || []);
+        idb.setCachedSheet(authMode, "cases_progress", vMap.cases_progress, json.progress || []);
+        idb.setCachedSheet(authMode, "budget_entries", vMap.budget_entries, json.budgetEntries || []);
+        idb.setCachedSheet(authMode, "cases_budget", vMap.cases_budget, json.budget || []);
+        idb.setCachedSheet(authMode, "ecological_cases", vMap.ecological_cases, json.ecologicalCases || []);
+        idb.setCachedSheet(authMode, "lifecycle_meta", saveMetaVer, metaObj);
+      }
+    }
 
     v2ActiveCases = json.active || json.approved || [];
     v2BudgetMap = {};

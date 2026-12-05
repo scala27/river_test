@@ -52,7 +52,7 @@ async function confirmV2PullFromMaster() {
   const btn = document.getElementById("btnConfirmV2PullMaster");
   if (btn) { btn.disabled = true; btn.textContent = "寫入中..."; }
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_import_approval",
@@ -60,12 +60,12 @@ async function confirmV2PullFromMaster() {
         phase,
         records: payloadRecords
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       document.getElementById("modalV2PullMaster").classList.add("hidden");
       alert(json.message);
-      await reloadAllV2Data(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("all");
     } else {
       alert(json.message || "帶入失敗");
     }
@@ -300,7 +300,7 @@ async function confirmV2ApprovalImport() {
       return copy;
     });
 
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_import_approval",
@@ -308,12 +308,12 @@ async function confirmV2ApprovalImport() {
         phase,
         records: cleanRecords
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       document.getElementById("modalV2AppImport").classList.add("hidden");
       alert(json.message);
-      await reloadAllV2Data(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("all");
     } else {
       alert(json.message || "匯入失敗");
     }

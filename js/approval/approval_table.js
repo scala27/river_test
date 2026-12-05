@@ -97,18 +97,19 @@ async function handleInlineCodeKey(event, uid) {
   inp.disabled = true;
 
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_update_approval",
         passcode: v2AuthState.passcode,
         record: { case_uid: uid, "工程編號": newCode }
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       const target = v2ActiveCases.find(x => x.case_uid === uid);
       if (target) target["工程編號"] = newCode;
+      window.WraIdbCache?.updateCachedSheetData?.("cases_approved", v2ActiveCases);
       renderApprovalTableBody();
     } else {
       alert(json.message || "儲存失敗");
@@ -117,6 +118,8 @@ async function handleInlineCodeKey(event, uid) {
   } catch (err) {
     alert("儲存失敗：" + err.message);
     renderApprovalTableBody();
+  } finally {
+    if (inp) inp.disabled = false;
   }
 }
 

@@ -139,7 +139,7 @@ async function submitV2ReapproveCase() {
   const btn = document.getElementById("btnConfirmV2Reapprove");
   if (btn) { btn.disabled = true; btn.textContent = "處理中..."; }
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: "v2_reapprove_case",
@@ -155,12 +155,12 @@ async function submitV2ReapproveCase() {
           reapprove_remark: remark
         }
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
       document.getElementById("modalV2AppEdit").classList.add("hidden");
       alert(json.message);
-      await reloadAllV2Data(false);
+      window.WraIdbCache?.triggerBackgroundSync?.("all");
     } else {
       alert(json.message || "辦理失敗");
     }
@@ -207,19 +207,27 @@ async function saveV2ApprovalEdit() {
   const btn = document.getElementById("btnSaveV2ApprovalEdit");
   if (btn) { btn.disabled = true; btn.textContent = "儲存中..."; }
   try {
-    const res = await fetch(GAS_API_URL, {
+    const res = await window.fetchGasWithRetry(GAS_API_URL, {
       method: "POST",
       body: JSON.stringify({
         action: isCreate ? "v2_create_approval" : "v2_update_approval",
         passcode: v2AuthState.passcode,
         record
       })
-    });
+    }, 3);
     const json = await res.json();
     if (json.status === "success") {
+      if (!isCreate) {
+        const idx = (v2ActiveCases || []).findIndex(x => x.case_uid === uid);
+        if (idx >= 0) v2ActiveCases[idx] = Object.assign({}, v2ActiveCases[idx], record);
+      } else if (json.case_uid || json.uid) {
+        v2ActiveCases.unshift(Object.assign({}, record, { case_uid: json.case_uid || json.uid }));
+      }
+      renderApprovalView();
       document.getElementById("modalV2AppEdit").classList.add("hidden");
-      alert(json.message);
-      await reloadAllV2Data(false);
+      window.WraIdbCache?.updateCachedSheetData?.("cases_approved", v2ActiveCases);
+      alert(json.message || "儲存成功");
+      window.WraIdbCache?.triggerBackgroundSync?.("all");
     } else {
       alert(json.message || "儲存失敗");
     }
